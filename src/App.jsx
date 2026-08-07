@@ -6,7 +6,6 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const FASHN_KEY_STORAGE = "vestis_fashn_key";
 
 // ─── STARTER WARDROBE ────────────────────────────────────────────────────────
 const STARTER_WARDROBE = [
@@ -37,7 +36,6 @@ const Icon = {
   Sparkle: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>,
   Suitcase: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
   Hanger: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4a2 2 0 0 0-2 2c0 1 .5 1.5 1 2L3 17c-.5.5-.5 1.5 0 2s1.5.5 2 0l7-5 7 5c.5.5 1.5.5 2 0s.5-1.5 0-2L13 8c.5-.5 1-1 1-2a2 2 0 0 0-2-2z"/></svg>,
-  Mirror: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="9" rx="7" ry="6"/><path d="M12 15v6M9 21h6"/></svg>,
   X: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
   Trash: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg>,
   LogOut: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
@@ -349,7 +347,6 @@ function App() {
           { id: "wardrobe", label: "Wardrobe", icon: Icon.Hanger },
           { id: "dna", label: "DNA", icon: Icon.DNA },
           { id: "style", label: "Style Me", icon: Icon.Sparkle },
-          { id: "tryon", label: "Try On", icon: Icon.Mirror },
           { id: "pack", label: "Pack Smart", icon: Icon.Suitcase },
         ].map(t => (
           <button key={t.id} className={`tab ${tab === t.id ? "tab-active" : ""}`} onClick={() => setTab(t.id)}>
@@ -362,7 +359,7 @@ function App() {
         {tab === "wardrobe" && <WardrobeTab wardrobe={wardrobe} loading={wardrobeLoading} session={session} profile={profile} onAdd={addItem} onRemove={removeItem} onUpdate={updateItem} onUpdateProfile={updateProfile} showNotification={showNotification} />}
         {tab === "style" && <StyleTab wardrobe={wardrobe} profile={profile} showNotification={showNotification} />}
         {tab === "dna" && <DNATab wardrobe={wardrobe} session={session} profile={profile} showNotification={showNotification} />}
-        {tab === "tryon" && <TryOnTab wardrobe={wardrobe} session={session} showNotification={showNotification} />}
+
         {tab === "pack" && <PackTab wardrobe={wardrobe} session={session} profile={profile} showNotification={showNotification} />}
       </main>
 
@@ -1392,113 +1389,6 @@ function StyleTab({ wardrobe, profile, showNotification }) {
 
 
 // ─── TRY ON TAB ───────────────────────────────────────────────────────────────
-function TryOnTab({ wardrobe, session, showNotification }) {
-  const [fashnKey, setFashnKey] = useState("");
-  const [keyEntered, setKeyEntered] = useState(false);
-  const [personPhoto, setPersonPhoto] = useState(null);
-  const [selectedGarment, setSelectedGarment] = useState(null);
-  const [generating, setGenerating] = useState(false);
-  const [result, setResult] = useState(null);
-  const [history, setHistory] = useState([]);
-  const personFileRef = useRef();
-
-  useEffect(() => { try { const saved = localStorage.getItem(FASHN_KEY_STORAGE); if (saved) { setFashnKey(saved); setKeyEntered(true); } } catch {} }, []);
-  useEffect(() => { if (!session) return; supabase.from("tryon_history").select("*").order("created_at", { ascending: false }).limit(20).then(({ data }) => { if (data) setHistory(data); }); }, [session?.user?.id]);
-
-  const connectKey = () => { if (!fashnKey.trim()) return; try { localStorage.setItem(FASHN_KEY_STORAGE, fashnKey.trim()); } catch {} setKeyEntered(true); showNotification("Fashn.ai connected"); };
-  const clearKey = () => { try { localStorage.removeItem(FASHN_KEY_STORAGE); } catch {} setFashnKey(""); setKeyEntered(false); };
-
-  const handlePersonFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = "";
-    try { const compressed = await compressImage(file, { maxDim: 1280, quality: 0.88 }); setPersonPhoto(compressed); }
-    catch (err) { showNotification("Couldn't read photo: " + err.message); }
-  };
-
-  const garmentsWithPhotos = wardrobe.filter(i => i.image_url);
-
-  const generateTryOn = async () => {
-    if (!personPhoto || !selectedGarment) return;
-    setGenerating(true);
-    try {
-      const submitRes = await fetch("https://api.fashn.ai/v1/run", { method: "POST", headers: { "Authorization": `Bearer ${fashnKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model_name: "tryon-v1.6", inputs: { model_image: personPhoto, garment_image: selectedGarment.image_url, category: "auto" } }) });
-      const submitData = await submitRes.json();
-      if (!submitRes.ok || !submitData.id) throw new Error(submitData.error?.message || submitData.error || submitData.message || "Submission failed");
-      let pollCount = 0;
-      const poll = async () => {
-        if (pollCount++ > 40) throw new Error("Timed out waiting for result");
-        const statusRes = await fetch(`https://api.fashn.ai/v1/status/${submitData.id}`, { headers: { "Authorization": `Bearer ${fashnKey}` } });
-        const status = await statusRes.json();
-        if (status.status === "completed" && status.output?.[0]) return status.output[0];
-        if (status.status === "failed") throw new Error(status.error || "Generation failed");
-        await new Promise(r => setTimeout(r, 1500));
-        return poll();
-      };
-      const resultUrl = await poll();
-      setResult(resultUrl);
-      const { data: histRow } = await supabase.from("tryon_history").insert({ user_id: session.user.id, garment_id: selectedGarment.id, result_image_url: resultUrl }).select().single();
-      if (histRow) setHistory(prev => [histRow, ...prev]);
-      showNotification("Try-on generated!");
-    } catch (err) { showNotification("Try-on failed: " + err.message); }
-    finally { setGenerating(false); }
-  };
-
-  if (!keyEntered) {
-    return (
-      <div className="tab-content">
-        <div className="section-header"><h2 className="section-title">Virtual Try-On</h2><p className="section-sub">See yourself wearing any item from your wardrobe</p></div>
-        <div className="key-gate">
-          <div className="key-gate-icon">🔑</div>
-          <h3>Connect Fashn.ai</h3>
-          <p>Enter your Fashn.ai API key to enable photorealistic virtual try-on. Get one at fashn.ai for ~$0.075 per try-on.</p>
-          <input type="password" value={fashnKey} onChange={(e) => setFashnKey(e.target.value)} placeholder="fa-xxxxxxxxxxxxxxx" className="auth-input" />
-          <button className="btn-primary btn-large" onClick={connectKey}>Connect</button>
-          <div className="key-note">Saved to this device only — never sent anywhere except Fashn's servers.</div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="tab-content">
-      <div className="section-header"><div><h2 className="section-title">Virtual Try-On</h2><p className="section-sub"><span className="status-dot"></span> Fashn.ai connected<button className="change-key-btn" onClick={clearKey}>Change key</button></p></div></div>
-      <div className="tryon-flow">
-        <div className="tryon-step">
-          <div className="step-number">1</div>
-          <h3 className="step-title">Your photo<HelpTip label="How Try-On works"><strong>Best results:</strong> plain wall, full body in frame, neutral clothes. Good lighting is key.</HelpTip></h3>
-          {personPhoto ? (
-            <div className="person-preview"><img src={personPhoto} alt="You" /><button className="btn-ghost" onClick={() => setPersonPhoto(null)}>Replace</button></div>
-          ) : (
-            <div className="upload-row upload-row-single">
-              <button className="upload-card upload-card-primary" onClick={() => personFileRef.current?.click()}><Icon.Camera /><div><div className="upload-title">Add a photo of yourself</div><div className="upload-sub">Camera or photo library</div></div></button>
-              <input ref={personFileRef} type="file" accept="image/*" onChange={handlePersonFile} hidden />
-            </div>
-          )}
-        </div>
-        <div className="tryon-step">
-          <div className="step-number">2</div>
-          <h3 className="step-title">Pick a garment</h3>
-          {garmentsWithPhotos.length === 0 ? <p className="muted-note">Upload photos of wardrobe items to try them on.</p> : (
-            <div className="garment-grid">
-              {garmentsWithPhotos.map(item => (
-                <button key={item.id} className={`garment-card ${selectedGarment?.id === item.id ? "garment-selected" : ""}`} onClick={() => setSelectedGarment(item)}>
-                  <img src={item.image_url} alt={item.name} /><div className="garment-name">{item.name}</div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="tryon-step">
-          <div className="step-number">3</div>
-          <button className="btn-primary btn-large btn-full" onClick={generateTryOn} disabled={!personPhoto || !selectedGarment || generating}>{generating ? "Generating... (15-30s)" : <><Icon.Sparkle /> Try it on</>}</button>
-        </div>
-        {result && <div className="tryon-result"><h3>Result</h3><div className="before-after"><div><label>Before</label><img src={personPhoto} alt="Before" /></div><div><label>After</label><img src={result} alt="After" /></div></div></div>}
-        {history.length > 0 && <div className="tryon-history"><h3>Recent try-ons</h3><div className="history-strip">{history.map(h => <img key={h.id} src={h.result_image_url} alt="" className="history-thumb" onClick={() => setResult(h.result_image_url)} />)}</div></div>}
-      </div>
-    </div>
-  );
-}
 
 
 // ─── PACK TAB ─────────────────────────────────────────────────────────────────
