@@ -1076,27 +1076,18 @@ function StyleTab({ wardrobe, profile, showNotification }) {
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords;
-          // Reverse geocode to get city name using a free API
-          const geoRes = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
-            { headers: { "Accept-Language": "en" } }
-          );
-          const geoData = await geoRes.json();
-          const city = geoData.address?.city || geoData.address?.town || geoData.address?.village || geoData.address?.county || null;
-          if (!city) return;
-
-          // Fetch weather from the existing weather API
+          // Pass coordinates directly — no reverse geocoding, no city name ambiguity
           const weatherRes = await fetch("/api/weather", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ city }),
+            body: JSON.stringify({ lat: latitude, lon: longitude }),
           });
           if (!weatherRes.ok) return;
           const wj = await weatherRes.json();
           if (wj.days && wj.days.length > 0) {
             const today = wj.days[0];
             setWeather({
-              city: wj.location || city,
+              city: wj.location,
               temp: today.temp_high,
               temp_low: today.temp_low,
               conditions: today.conditions,
