@@ -459,7 +459,7 @@ function PaywallScreen({ session, profile, onAccess, onSignOut }) {
             <li>Selfie wear tracking</li>
             <li>Virtual Try-On (coming soon)</li>
           </ul>
-          <a href="https://buy.stripe.com/vestis" className="btn-primary btn-large btn-full"
+          <a href="https://buy.stripe.com/4gMbIT64rdkubmSciPbjW02" className="btn-primary btn-large btn-full"
             style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
             Subscribe for $4.99/month
           </a>
