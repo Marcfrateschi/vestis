@@ -6,7 +6,6 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-
 // ─── STARTER WARDROBE ────────────────────────────────────────────────────────
 const STARTER_WARDROBE = [
   { name: "White Oxford Shirt", category: "Tops", color: "White", style: "Classic", season: "All Seasons", details: "Crisp cotton, button-down collar", pairs_with: "Trousers, jeans, blazers" },
@@ -47,9 +46,7 @@ function HelpTip({ children, label = "Help" }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="help-tip-wrap">
-      <button type="button" className="help-tip-btn" onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }} aria-label={label} title={label}>
-        <Icon.Info />
-      </button>
+      <button type="button" className="help-tip-btn" onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }} aria-label={label} title={label}><Icon.Info /></button>
       {open && (
         <span className="help-tip-bubble" onClick={(e) => e.stopPropagation()}>
           <button type="button" className="help-tip-close" onClick={(e) => { e.stopPropagation(); setOpen(false); }} aria-label="Close tip">×</button>
@@ -77,7 +74,6 @@ const ACTIVITY_OPTIONS = [
   { id: "casual", emoji: "🎨", label: "Casual exploring" },
   { id: "travel", emoji: "✈️", label: "Travel days" },
 ];
-
 
 // ─── AUTH SCREEN ─────────────────────────────────────────────────────────────
 function AuthScreen({ onAuthSuccess }) {
@@ -202,7 +198,6 @@ function CameraModal({ onCapture, onClose, facing = "environment" }) {
     </div>
   );
 }
-
 
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
 function App() {
@@ -359,7 +354,6 @@ function App() {
         {tab === "wardrobe" && <WardrobeTab wardrobe={wardrobe} loading={wardrobeLoading} session={session} profile={profile} onAdd={addItem} onRemove={removeItem} onUpdate={updateItem} onUpdateProfile={updateProfile} showNotification={showNotification} />}
         {tab === "style" && <StyleTab wardrobe={wardrobe} profile={profile} showNotification={showNotification} />}
         {tab === "dna" && <DNATab wardrobe={wardrobe} session={session} profile={profile} showNotification={showNotification} />}
-
         {tab === "pack" && <PackTab wardrobe={wardrobe} session={session} profile={profile} showNotification={showNotification} />}
       </main>
 
@@ -374,7 +368,6 @@ function App() {
     </div>
   );
 }
-
 
 // ─── STYLE PREFERENCE MODAL ───────────────────────────────────────────────────
 function StylePreferenceModal({ onSave, onClose, allowClose }) {
@@ -452,7 +445,7 @@ function FeedbackModal({ session, tab, onClose, showNotification }) {
         <label className="auth-label">
           {kind === "bug" ? "What happened?" : "What's on your mind?"}
           <textarea className="auth-input" rows={6} value={message} onChange={(e) => setMessage(e.target.value)}
-            placeholder={kind === "bug" ? "Try-on failed when I picked the navy crewneck — said 'bad request'. Happened twice in a row." : "I wish I could favorite items. Or — what would happen if the AI...?"} autoFocus />
+            placeholder={kind === "bug" ? "Something wasn't working right..." : "I wish I could favorite items..."} autoFocus />
         </label>
         {kind === "bug" && <div className="feedback-meta-row"><span className="feedback-meta-label">We'll include:</span><span className="feedback-meta-value">current tab, browser info</span></div>}
         <div style={{ display: "flex", gap: "0.625rem", marginTop: "1rem" }}>
@@ -465,9 +458,7 @@ function FeedbackModal({ session, tab, onClose, showNotification }) {
   );
 }
 
-
 // ─── SELFIE LOGGER ────────────────────────────────────────────────────────────
-// Matches a selfie to EXISTING wardrobe items for wear tracking.
 function SelfieLogger({ wardrobe, session, profile, onLogged, showNotification }) {
   const [stage, setStage] = useState("idle");
   const [selfieDataUrl, setSelfieDataUrl] = useState(null);
@@ -496,41 +487,16 @@ function SelfieLogger({ wardrobe, session, profile, onLogged, showNotification }
       const mimeMatch = dataUrl.match(/^data:(image\/[a-z+]+);base64,(.+)$/i);
       const mediaType = mimeMatch ? mimeMatch[1] : "image/jpeg";
       const base64 = mimeMatch ? mimeMatch[2] : dataUrl.split(",")[1];
-
       const response = await fetch("/api/claude", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
-          max_tokens: 1500,
-          messages: [{
-            role: "user",
-            content: [
-              { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-              { type: "text", text: `You're analyzing an outfit photo to identify which items from the user's wardrobe they're wearing.
-
-USER'S WARDROBE:
-${wardrobeText}
-
-For each garment visible in the photo, find the BEST match from the wardrobe (use the item's id). Score your confidence honestly.
-
-Confidence guide:
-- 95+ : unmistakable match
-- 80-94 : very likely match
-- 60-79 : probable but uncertain
-- below 60 : list as unmatched
-
-Respond ONLY with valid JSON:
-{
-  "detected_items": [{"wardrobe_id": "the id", "wardrobe_name": "name", "confidence": 95, "reason": "brief why"}],
-  "unmatched_items": ["description of any visible garment not in wardrobe"],
-  "outfit_summary": "one-line description of the look"
-}` }
-            ]
-          }]
+          model: "claude-sonnet-4-5", max_tokens: 1500,
+          messages: [{ role: "user", content: [
+            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+            { type: "text", text: `You're analyzing an outfit photo to identify which items from the user's wardrobe they're wearing.\n\nUSER'S WARDROBE:\n${wardrobeText}\n\nFor each garment visible in the photo, find the BEST match from the wardrobe (use the item's id). Score your confidence honestly.\n\nConfidence guide:\n- 95+ : unmistakable match\n- 80-94 : very likely match\n- 60-79 : probable but uncertain\n- below 60 : list as unmatched\n\nRespond ONLY with valid JSON:\n{"detected_items":[{"wardrobe_id":"the id","wardrobe_name":"name","confidence":95,"reason":"brief why"}],"unmatched_items":["description of any visible garment not in wardrobe"],"outfit_summary":"one-line description of the look"}` }
+          ]}]
         })
       });
-
       const data = await response.json();
       if (!response.ok || !data.content || !data.content[0]) throw new Error(data.error || data.detail?.error?.message || "Analysis failed");
       const text = data.content[0].text.replace(/```json|```/g, "").trim();
@@ -538,7 +504,6 @@ Respond ONLY with valid JSON:
       const validIds = new Set(wardrobe.map(i => i.id));
       parsed.detected_items = (parsed.detected_items || []).filter(d => validIds.has(d.wardrobe_id));
       setAnalysis(parsed);
-
       const allPerfect = parsed.detected_items.length > 0 && parsed.detected_items.every(d => d.confidence >= 95) && (parsed.unmatched_items?.length || 0) === 0;
       if (allPerfect) { await commitLog(parsed.detected_items.map(d => d.wardrobe_id), parsed, dataUrl, true); }
       else { setConfirmedIds(parsed.detected_items.filter(d => d.confidence >= 80).map(d => d.wardrobe_id)); setStage("confirm"); }
@@ -589,7 +554,6 @@ Respond ONLY with valid JSON:
         </button>
       </div>
       <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} hidden />
-
       {stage === "analyzing" && (
         <div className="modal-overlay">
           <div className="selfie-analyzing-modal">
@@ -599,7 +563,6 @@ Respond ONLY with valid JSON:
           </div>
         </div>
       )}
-
       {stage === "confirm" && analysis && (
         <div className="modal-overlay" onClick={close}>
           <div className="detail-modal selfie-confirm-modal" onClick={(e) => e.stopPropagation()}>
@@ -649,10 +612,8 @@ Respond ONLY with valid JSON:
 }
 
 // ─── MULTI-GARMENT SCANNER ────────────────────────────────────────────────────
-// Analyzes a selfie/outfit photo and detects NEW garments (Top, Bottom,
-// Outerwear, Handbag) to add directly to the wardrobe.
 function MultiGarmentScanner({ onAdd, showNotification }) {
-  const [stage, setStage] = useState("idle"); // idle | analyzing | review
+  const [stage, setStage] = useState("idle");
   const [detectedItems, setDetectedItems] = useState([]);
   const [checkedIds, setCheckedIds] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -678,61 +639,21 @@ function MultiGarmentScanner({ onAdd, showNotification }) {
       const mimeMatch = dataUrl.match(/^data:(image\/[a-z+]+);base64,(.+)$/i);
       const mediaType = mimeMatch ? mimeMatch[1] : "image/jpeg";
       const base64 = mimeMatch ? mimeMatch[2] : dataUrl.split(",")[1];
-
       const response = await fetch("/api/claude", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
-          max_tokens: 2000,
-          messages: [{
-            role: "user",
-            content: [
-              { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-              { type: "text", text: `You are an expert clothing analyst. Analyze this outfit photo and identify each visible garment across these specific categories: Top, Bottom, Outerwear, Handbag.
-
-Rules:
-- Only return a category if that garment is clearly visible in the photo
-- Top: shirt, blouse, sweater, tee, or similar upper-body garment
-- Bottom: trousers, jeans, skirt, shorts, or similar lower-body garment
-- Outerwear: blazer, jacket, coat, or cardigan worn over a top
-- Handbag: any bag, clutch, tote, or purse being carried
-- Maximum one item per category
-- Do NOT include shoes, belts, or other accessories
-- If a category is not visible, omit it entirely
-- Be precise about color (Navy not dark blue, Burgundy not dark red, Charcoal not dark gray)
-
-Respond ONLY with valid JSON, no markdown:
-{
-  "detected": [
-    {
-      "detected_category": "Top",
-      "name": "descriptive name e.g. Navy Linen Shirt",
-      "color": "specific color",
-      "style": "one of: Casual, Smart Casual, Formal, Refined, Classic, Athletic",
-      "season": "one of: Spring/Summer, Fall/Winter, All Seasons",
-      "details": "brief: fabric, fit, key features",
-      "pairs_with": "what this pairs well with"
-    }
-  ],
-  "scene_note": "one-line description of the overall outfit vibe"
-}` }
-            ]
-          }]
+          model: "claude-sonnet-4-5", max_tokens: 2000,
+          messages: [{ role: "user", content: [
+            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+            { type: "text", text: `You are an expert clothing analyst. Analyze this outfit photo and identify each visible garment across these specific categories: Top, Bottom, Outerwear, Handbag.\n\nRules:\n- Only return a category if that garment is clearly visible in the photo\n- Top: shirt, blouse, sweater, tee, or similar upper-body garment\n- Bottom: trousers, jeans, skirt, shorts, or similar lower-body garment\n- Outerwear: blazer, jacket, coat, or cardigan worn over a top\n- Handbag: any bag, clutch, tote, or purse being carried\n- Maximum one item per category\n- Do NOT include shoes, belts, or other accessories\n- If a category is not visible, omit it entirely\n- Be precise about color (Navy not dark blue, Burgundy not dark red, Charcoal not dark gray)\n\nRespond ONLY with valid JSON, no markdown:\n{"detected":[{"detected_category":"Top","name":"descriptive name e.g. Navy Linen Shirt","color":"specific color","style":"one of: Casual, Smart Casual, Formal, Refined, Classic, Athletic","season":"one of: Spring/Summer, Fall/Winter, All Seasons","details":"brief: fabric, fit, key features","pairs_with":"what this pairs well with"}],"scene_note":"one-line description of the overall outfit vibe"}` }
+          ]}]
         })
       });
-
       const data = await response.json();
       if (!response.ok || !data.content || !data.content[0]) throw new Error(data.error || data.detail?.error?.message || "Analysis failed");
       const text = data.content[0].text.replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(text);
-
-      const items = (parsed.detected || []).map((item, i) => ({
-        ...item,
-        _id: `detected_${i}_${Date.now()}`,
-        category: CATEGORY_MAP[item.detected_category] || "Other",
-      }));
-
+      const items = (parsed.detected || []).map((item, i) => ({ ...item, _id: `detected_${i}_${Date.now()}`, category: CATEGORY_MAP[item.detected_category] || "Other" }));
       if (items.length === 0) { showNotification("No garments detected — try a clearer photo"); setStage("idle"); return; }
       setDetectedItems(items);
       setCheckedIds(items.map(i => i._id));
@@ -767,7 +688,6 @@ Respond ONLY with valid JSON, no markdown:
         </div>
       </button>
       <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} hidden />
-
       {stage === "analyzing" && (
         <div className="modal-overlay">
           <div className="selfie-analyzing-modal">
@@ -777,25 +697,18 @@ Respond ONLY with valid JSON, no markdown:
           </div>
         </div>
       )}
-
       {stage === "review" && (
         <div className="modal-overlay" onClick={close}>
           <div className="detail-modal selfie-confirm-modal" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={close}><Icon.X /></button>
-            <h3 className="detail-name" style={{ marginTop: 0 }}>
-              {detectedItems.length === 1 ? "1 item detected" : `${detectedItems.length} items detected`}
-            </h3>
-            <p style={{ color: "var(--ink-muted)", fontSize: "0.875rem", marginBottom: "1rem" }}>
-              Select the items you want to add to your wardrobe.
-            </p>
+            <h3 className="detail-name" style={{ marginTop: 0 }}>{detectedItems.length === 1 ? "1 item detected" : `${detectedItems.length} items detected`}</h3>
+            <p style={{ color: "var(--ink-muted)", fontSize: "0.875rem", marginBottom: "1rem" }}>Select the items you want to add to your wardrobe.</p>
             <div className="confirm-list">
               {detectedItems.map(item => {
                 const checked = checkedIds.includes(item._id);
                 return (
                   <button key={item._id} type="button" className={`confirm-row ${checked ? "confirm-checked" : ""}`} onClick={() => toggleItem(item._id)}>
-                    <div className="confirm-thumb" style={{ fontSize: "1.75rem" }}>
-                      {DETECTED_EMOJI[item.detected_category] || "✨"}
-                    </div>
+                    <div className="confirm-thumb" style={{ fontSize: "1.75rem" }}>{DETECTED_EMOJI[item.detected_category] || "✨"}</div>
                     <div className="confirm-info">
                       <div className="confirm-name">{item.name}</div>
                       <div className="confirm-meta">
@@ -821,7 +734,6 @@ Respond ONLY with valid JSON, no markdown:
     </>
   );
 }
-
 
 // ─── WARDROBE TAB ─────────────────────────────────────────────────────────────
 function WardrobeTab({ wardrobe, loading, session, profile, onAdd, onRemove, onUpdate, onUpdateProfile, showNotification }) {
@@ -859,33 +771,11 @@ function WardrobeTab({ wardrobe, loading, session, profile, onAdd, onRemove, onU
       const mediaType = mimeMatch ? mimeMatch[1] : "image/jpeg";
       const base64 = mimeMatch ? mimeMatch[2] : dataUrl.split(",")[1];
       const response = await fetch("/api/claude", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-5", max_tokens: 1000,
-          messages: [{ role: "user", content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-            { type: "text", text: `You are an expert clothing analyst. Analyze this garment carefully.
-
-CRITICAL — COLOR ACCURACY:
-- Photo lighting often makes colors appear darker/duller. Look closely for color tints.
-- If you see ANY blue tint, it's likely Navy or Indigo (NOT black).
-- Common denim colors: Indigo, Dark Wash, Medium Wash, Light Wash, Black Denim.
-- Be specific: "Navy" not "dark blue", "Burgundy" not "dark red", "Charcoal" not "dark gray".
-
-Respond ONLY with valid JSON, no markdown:
-{
-  "name": "concise descriptive name",
-  "category": "one of: Tops, Bottoms, Outerwear, Shoes, Accessories, Suits, Dresses, Other",
-  "color": "specific primary color",
-  "color_alternatives": ["2-3 plausible alternative colors"],
-  "style": "one of: Casual, Smart Casual, Formal, Refined, Classic, Athletic",
-  "season": "one of: Spring/Summer, Fall/Winter, All Seasons",
-  "details": "brief description of fabric, fit, notable features",
-  "pairs_with": "what this pairs well with"
-}` }
-          ]}]
-        })
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: 1000, messages: [{ role: "user", content: [
+          { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+          { type: "text", text: `You are an expert clothing analyst. Analyze this garment carefully.\n\nCRITICAL — COLOR ACCURACY:\n- Photo lighting often makes colors appear darker/duller. Look closely for color tints.\n- If you see ANY blue tint, it's likely Navy or Indigo (NOT black).\n- Common denim colors: Indigo, Dark Wash, Medium Wash, Light Wash, Black Denim.\n- Be specific: "Navy" not "dark blue", "Burgundy" not "dark red", "Charcoal" not "dark gray".\n\nRespond ONLY with valid JSON, no markdown:\n{"name":"concise descriptive name","category":"one of: Tops, Bottoms, Outerwear, Shoes, Accessories, Suits, Dresses, Other","color":"specific primary color","color_alternatives":["2-3 plausible alternative colors"],"style":"one of: Casual, Smart Casual, Formal, Refined, Classic, Athletic","season":"one of: Spring/Summer, Fall/Winter, All Seasons","details":"brief description of fabric, fit, notable features","pairs_with":"what this pairs well with"}` }
+        ]}]})
       });
       const data = await response.json();
       if (!response.ok || !data.content || !data.content[0]) throw new Error(data.error || data.detail?.error?.message || JSON.stringify(data).slice(0, 300));
@@ -942,21 +832,8 @@ Respond ONLY with valid JSON, no markdown:
 
   return (
     <div className="tab-content">
-      {wardrobe.length > 0 && (
-        <div className="dash-greeting">
-          <div className="dash-greeting-eyebrow">{greeting}</div>
-          <h2 className="dash-greeting-name">Welcome back, <i>{displayName}</i></h2>
-        </div>
-      )}
-      {wardrobe.length > 0 && insightMessage && (
-        <div className="dash-insight-card">
-          <div className="dash-insight-mark">V</div>
-          <div className="dash-insight-content">
-            <div className="dash-insight-label">VESTIS Insight</div>
-            <div className="dash-insight-text">{insightMessage}</div>
-          </div>
-        </div>
-      )}
+      {wardrobe.length > 0 && (<div className="dash-greeting"><div className="dash-greeting-eyebrow">{greeting}</div><h2 className="dash-greeting-name">Welcome back, <i>{displayName}</i></h2></div>)}
+      {wardrobe.length > 0 && insightMessage && (<div className="dash-insight-card"><div className="dash-insight-mark">V</div><div className="dash-insight-content"><div className="dash-insight-label">VESTIS Insight</div><div className="dash-insight-text">{insightMessage}</div></div></div>)}
       {wardrobe.length > 0 && (
         <div className="dash-stats">
           <div className="dash-stat"><div className="dash-stat-label">Pieces</div><div className="dash-stat-num">{dashStats.total}</div></div>
@@ -965,40 +842,25 @@ Respond ONLY with valid JSON, no markdown:
           <div className="dash-stat"><div className="dash-stat-label">Never worn</div><div className="dash-stat-num">{dashStats.neverCount}</div></div>
         </div>
       )}
-
       <div className="section-header" style={{ marginTop: wardrobe.length > 0 ? "1rem" : "0" }}>
         <div>
-          <h2 className="section-title">
-            {wardrobe.length === 0 ? "Your Wardrobe" : "All Items"}
-            <HelpTip label="How adding photos works">
-              <strong>For best results:</strong> plain background, good lighting, just the garment laid flat or hung up. VESTIS auto-tags color, style, and category.
-            </HelpTip>
-          </h2>
+          <h2 className="section-title">{wardrobe.length === 0 ? "Your Wardrobe" : "All Items"}<HelpTip label="How adding photos works"><strong>For best results:</strong> plain background, good lighting, just the garment laid flat or hung up. VESTIS auto-tags color, style, and category.</HelpTip></h2>
           {wardrobe.length === 0 && <p className="section-sub">Start by adding a piece — VESTIS does the rest.</p>}
         </div>
       </div>
-
-      {/* Upload row: single-item photo + multi-garment scan side by side */}
       <div className="upload-row">
         <button className="upload-card upload-card-primary" onClick={() => fileInputRef.current?.click()} disabled={analyzing}>
           <Icon.Camera />
-          <div>
-            <div className="upload-title">{analyzing ? analyzingStatus : "Add a photo"}</div>
-            <div className="upload-sub">Camera, library, or website</div>
-          </div>
+          <div><div className="upload-title">{analyzing ? analyzingStatus : "Add a photo"}</div><div className="upload-sub">Camera, library, or website</div></div>
         </button>
         <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFile} hidden />
         <MultiGarmentScanner onAdd={onAdd} showNotification={showNotification} />
       </div>
-
       <div className="enhance-toggle-row">
         <label className="enhance-toggle">
           <input type="checkbox" checked={enhanceNext} onChange={(e) => setEnhanceNext(e.target.checked)} disabled={analyzing} />
           <span className="enhance-toggle-track"><span className="enhance-toggle-dot" /></span>
-          <span className="enhance-toggle-text">
-            <span className="enhance-toggle-label">Enhance photo</span>
-            <span className="enhance-toggle-sub">Auto-removes background for a clean catalog look</span>
-          </span>
+          <span className="enhance-toggle-text"><span className="enhance-toggle-label">Enhance photo</span><span className="enhance-toggle-sub">Auto-removes background for a clean catalog look</span></span>
         </label>
         {profile && (
           <button type="button" className="enhance-default-btn" onClick={async () => {
@@ -1009,44 +871,26 @@ Respond ONLY with valid JSON, no markdown:
           </button>
         )}
       </div>
-
-      <div className="filter-row">
-        {categories.map(c => <button key={c} className={`filter-chip ${filter === c ? "filter-active" : ""}`} onClick={() => setFilter(c)}>{c}</button>)}
-      </div>
-      <div className="filter-row filter-row-wear">
-        {wearFilters.map(c => <button key={c} className={`filter-chip filter-chip-wear ${filter === c ? "filter-active" : ""}`} onClick={() => setFilter(c)}>{c}</button>)}
-      </div>
-
-      {loading ? (
-        <div className="empty-state">Loading wardrobe...</div>
-      ) : (
+      <div className="filter-row">{categories.map(c => <button key={c} className={`filter-chip ${filter === c ? "filter-active" : ""}`} onClick={() => setFilter(c)}>{c}</button>)}</div>
+      <div className="filter-row filter-row-wear">{wearFilters.map(c => <button key={c} className={`filter-chip filter-chip-wear ${filter === c ? "filter-active" : ""}`} onClick={() => setFilter(c)}>{c}</button>)}</div>
+      {loading ? <div className="empty-state">Loading wardrobe...</div> : (
         <div className="wardrobe-grid">
           {filtered.map(item => (
             <button key={item.id} className={`item-card ${item.is_starter ? "item-starter" : ""}`} onClick={() => setDetail(item)}>
-              <div className="item-visual">
-                {item.image_url ? <img src={item.image_url} alt={item.name} /> : (<><div className="item-emoji">{CATEGORY_EMOJI[item.category] || "✨"}</div><div className="item-swatch" style={{ background: colorToCSS(item.color) }}></div></>)}
-              </div>
+              <div className="item-visual">{item.image_url ? <img src={item.image_url} alt={item.name} /> : (<><div className="item-emoji">{CATEGORY_EMOJI[item.category] || "✨"}</div><div className="item-swatch" style={{ background: colorToCSS(item.color) }}></div></>)}</div>
               <div className="item-info">
                 <div className="item-name">{item.name}</div>
-                <div className="item-meta">
-                  {item.category} · {item.color}
-                  {item.last_worn_date && daysSince(item.last_worn_date) >= 30 && <span className={`dormancy-dot ${getDormancyClass(item.last_worn_date)}`} title={`Last worn ${formatLastWorn(item.last_worn_date)}`}></span>}
-                </div>
+                <div className="item-meta">{item.category} · {item.color}{item.last_worn_date && daysSince(item.last_worn_date) >= 30 && <span className={`dormancy-dot ${getDormancyClass(item.last_worn_date)}`} title={`Last worn ${formatLastWorn(item.last_worn_date)}`}></span>}</div>
               </div>
               {item.is_starter && !item.image_url && <div className="starter-badge">Add your photo</div>}
             </button>
           ))}
         </div>
       )}
-
-      {detail && (
-        <ItemDetail item={detail} onClose={() => setDetail(null)} onRemove={() => { onRemove(detail.id); setDetail(null); }}
-          onUpdate={async (updates) => { const updated = await onUpdate(detail.id, updates); if (updated) setDetail(updated); }} />
-      )}
+      {detail && <ItemDetail item={detail} onClose={() => setDetail(null)} onRemove={() => { onRemove(detail.id); setDetail(null); }} onUpdate={async (updates) => { const updated = await onUpdate(detail.id, updates); if (updated) setDetail(updated); }} />}
     </div>
   );
 }
-
 
 function ItemDetail({ item, onClose, onRemove, onUpdate }) {
   const [editing, setEditing] = useState(false);
@@ -1059,13 +903,11 @@ function ItemDetail({ item, onClose, onRemove, onUpdate }) {
   const [pairsWith, setPairsWith] = useState(item.pairs_with || "");
   const [saving, setSaving] = useState(false);
   const colorAlternatives = item.color_alternatives || [];
-
   const handleSave = async () => { setSaving(true); await onUpdate({ name, category, color, style, season, details, pairs_with: pairsWith }); setSaving(false); setEditing(false); };
   const handleCancel = () => { setName(item.name || ""); setCategory(item.category || "Other"); setColor(item.color || ""); setStyle(item.style || "Casual"); setSeason(item.season || "All Seasons"); setDetails(item.details || ""); setPairsWith(item.pairs_with || ""); setEditing(false); };
   const CATEGORIES = ["Tops", "Bottoms", "Outerwear", "Shoes", "Accessories", "Suits", "Dresses", "Other"];
   const STYLES = ["Casual", "Smart Casual", "Formal", "Refined", "Classic", "Athletic"];
   const SEASONS = ["Spring/Summer", "Fall/Winter", "All Seasons"];
-
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="detail-modal" onClick={(e) => e.stopPropagation()}>
@@ -1095,8 +937,7 @@ function ItemDetail({ item, onClose, onRemove, onUpdate }) {
             <div className="edit-form">
               <label className="auth-label">Name<input className="auth-input" value={name} onChange={(e) => setName(e.target.value)} /></label>
               <label className="auth-label">Category<select className="auth-input" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
-              <label className="auth-label">
-                Color<input className="auth-input" value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy, Indigo, Burgundy" />
+              <label className="auth-label">Color<input className="auth-input" value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy, Indigo, Burgundy" />
                 {colorAlternatives.length > 0 && <div className="color-alts"><span className="color-alts-label">AI suggestions:</span>{colorAlternatives.filter(c => c !== color).map(alt => <button key={alt} type="button" className="color-alt-chip" onClick={() => setColor(alt)}>{alt}</button>)}</div>}
               </label>
               <label className="auth-label">Style<select className="auth-input" value={style} onChange={(e) => setStyle(e.target.value)}>{STYLES.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
@@ -1114,7 +955,6 @@ function ItemDetail({ item, onClose, onRemove, onUpdate }) {
     </div>
   );
 }
-
 
 // ─── DNA TAB ──────────────────────────────────────────────────────────────────
 function DNATab({ wardrobe, session, profile, showNotification }) {
@@ -1143,27 +983,7 @@ function DNATab({ wardrobe, session, profile, showNotification }) {
       const styleNote = profile?.style_preference === "mens" ? "User prefers men's clothing." : profile?.style_preference === "womens" ? "User prefers women's clothing." : "";
       const response = await fetch("/api/claude", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-5", max_tokens: 2500,
-          messages: [{ role: "user", content: `You are a personal wardrobe analyst. Analyze this person's wardrobe and produce their "Wardrobe DNA".
-
-${styleNote}
-
-WARDROBE (${wardrobe.length} items):
-${wardrobeText}
-
-Respond ONLY with valid JSON, no markdown:
-{
-  "headline": "one-line distinctive characterization",
-  "style_breakdown": [{"style": "Classic", "percent": 45, "evidence": "brief note"}],
-  "palette": [{"color": "Navy", "percent": 28, "role": "primary anchor"}],
-  "formality": {"tailored_percent": 25, "smart_casual_percent": 45, "casual_percent": 25, "athletic_percent": 5, "summary": "summary"},
-  "gaps": [{"gap": "gap description", "suggestion": "what would help"}],
-  "signature_pieces": ["3-5 keystone items"],
-  "rare_combinations": "one unexpected combination observation",
-  "personality_summary": "2-3 sentence sharp stylist portrait"
-}` }]
-        })
+        body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: 2500, messages: [{ role: "user", content: `You are a personal wardrobe analyst. Analyze this person's wardrobe and produce their "Wardrobe DNA".\n\n${styleNote}\n\nWARDROBE (${wardrobe.length} items):\n${wardrobeText}\n\nRespond ONLY with valid JSON, no markdown:\n{"headline":"one-line distinctive characterization","style_breakdown":[{"style":"Classic","percent":45,"evidence":"brief note"}],"palette":[{"color":"Navy","percent":28,"role":"primary anchor"}],"formality":{"tailored_percent":25,"smart_casual_percent":45,"casual_percent":25,"athletic_percent":5,"summary":"summary"},"gaps":[{"gap":"gap description","suggestion":"what would help"}],"signature_pieces":["3-5 keystone items"],"rare_combinations":"one unexpected combination observation","personality_summary":"2-3 sentence sharp stylist portrait"}` }] })
       });
       const data = await response.json();
       if (!response.ok || !data.content || !data.content[0]) throw new Error(data.error || data.detail?.error?.message || "Analysis failed");
@@ -1181,12 +1001,10 @@ Respond ONLY with valid JSON, no markdown:
 
   return (
     <div className="tab-content">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">Wardrobe DNA<HelpTip label="What is Wardrobe DNA?"><strong>Your style profile, decoded.</strong> AI analyzes every item and shows you who you are by what you own — style breakdown, color palette, formality lean, and gaps worth filling.</HelpTip></h2>
-          <p className="section-sub">Who you are, decoded from what you wear</p>
-        </div>
-      </div>
+      <div className="section-header"><div>
+        <h2 className="section-title">Wardrobe DNA<HelpTip label="What is Wardrobe DNA?"><strong>Your style profile, decoded.</strong> AI analyzes every item and shows you who you are by what you own — style breakdown, color palette, formality lean, and gaps worth filling.</HelpTip></h2>
+        <p className="section-sub">Who you are, decoded from what you wear</p>
+      </div></div>
       {!hasMinimum && <div className="dna-empty"><h3 className="dna-empty-title">Add 5+ items to unlock your DNA</h3><p className="dna-empty-sub">VESTIS needs a baseline before the analysis is meaningful. You currently have <strong>{wardrobe.length}</strong> {wardrobe.length === 1 ? "item" : "items"}.</p></div>}
       {hasMinimum && !dna && <div className="dna-empty"><h3 className="dna-empty-title">Decode your wardrobe</h3><p className="dna-empty-sub">Run analysis on your {wardrobe.length} items. Takes about 15 seconds.</p><button className="btn-primary btn-large" onClick={computeDNA} disabled={analyzing}>{analyzing ? "Analyzing..." : <><Icon.Sparkle /> Compute my DNA</>}</button></div>}
       {dna && (
@@ -1232,8 +1050,9 @@ Respond ONLY with valid JSON, no markdown:
   );
 }
 
-
 // ─── STYLE TAB ────────────────────────────────────────────────────────────────
+// Weather is fetched silently via geolocation when the tab loads.
+// It's injected into the Claude prompt automatically — the user just types the occasion.
 function StyleTab({ wardrobe, profile, showNotification }) {
   const [mode, setMode] = useState("ask");
   const [prompt, setPrompt] = useState("");
@@ -1245,6 +1064,56 @@ function StyleTab({ wardrobe, profile, showNotification }) {
   const [lookAnalysis, setLookAnalysis] = useState(null);
   const inspirationFileRef = useRef();
 
+  // ── Weather state ──────────────────────────────────────────────────────────
+  const [weather, setWeather] = useState(null); // { city, temp, conditions, temp_unit }
+  const [weatherLoading, setWeatherLoading] = useState(false);
+
+  // Silently fetch weather on mount using browser geolocation
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    setWeatherLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          // Reverse geocode to get city name using a free API
+          const geoRes = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+            { headers: { "Accept-Language": "en" } }
+          );
+          const geoData = await geoRes.json();
+          const city = geoData.address?.city || geoData.address?.town || geoData.address?.village || geoData.address?.county || null;
+          if (!city) return;
+
+          // Fetch weather from the existing weather API
+          const weatherRes = await fetch("/api/weather", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ city }),
+          });
+          if (!weatherRes.ok) return;
+          const wj = await weatherRes.json();
+          if (wj.days && wj.days.length > 0) {
+            const today = wj.days[0];
+            setWeather({
+              city: wj.location || city,
+              temp: today.temp_high,
+              temp_low: today.temp_low,
+              conditions: today.conditions,
+              rain: today.rain_mm > 0,
+            });
+          }
+        } catch {
+          // Weather is non-critical — fail silently
+        } finally {
+          setWeatherLoading(false);
+        }
+      },
+      () => { setWeatherLoading(false); }, // User denied location — silent fail
+      { timeout: 8000 }
+    );
+  }, []);
+
   const toggle = (id) => { setSelected(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]); };
 
   const getOutfit = async () => {
@@ -1255,9 +1124,15 @@ function StyleTab({ wardrobe, profile, showNotification }) {
       const anchorText = selected.length > 0 ? `\n\nMust include these pieces: ${selected.map(id => wardrobe.find(i => i.id === id)?.name).filter(Boolean).join(", ")}` : "";
       const userPrompt = prompt || "an outfit for today";
       const styleNote = profile?.style_preference === "mens" ? "\n\nThe person prefers men's clothing categories." : profile?.style_preference === "womens" ? "\n\nThe person prefers women's clothing categories." : "";
+
+      // Build weather context string if available
+      const weatherNote = weather
+        ? `\n\nCURRENT WEATHER (${weather.city}): ${weather.temp_low}–${weather.temp}°F, ${weather.conditions}${weather.rain ? ", rain expected" : ""}. Factor this into your outfit recommendation — suggest layers, waterproofing, or weather-appropriate fabrics as needed.`
+        : "";
+
       const response = await fetch("/api/claude", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: 1500, messages: [{ role: "user", content: `You are a personal stylist. Build an outfit from this wardrobe for: ${userPrompt}${anchorText}${styleNote}\n\nWARDROBE:\n${wardrobeText}\n\nRespond ONLY with valid JSON:\n{"outfit_name":"evocative name","pieces":[{"name":"item","role":"top/bottom/shoes/etc"}],"reasoning":"why these work","stylist_note":"pro tip"}` }] })
+        body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: 1500, messages: [{ role: "user", content: `You are a personal stylist. Build an outfit from this wardrobe for: ${userPrompt}${anchorText}${styleNote}${weatherNote}\n\nWARDROBE:\n${wardrobeText}\n\nRespond ONLY with valid JSON:\n{"outfit_name":"evocative name","pieces":[{"name":"item","role":"top/bottom/shoes/etc"}],"reasoning":"why these work","stylist_note":"pro tip"}` }] })
       });
       const data = await response.json();
       if (!response.ok || !data.content || !data.content[0]) throw new Error(data.error || data.detail?.error?.message || JSON.stringify(data).slice(0, 300));
@@ -1309,6 +1184,13 @@ function StyleTab({ wardrobe, profile, showNotification }) {
 
       {mode === "ask" && (
         <>
+          {/* Weather pill — shows when weather is available */}
+          {weather && (
+            <div className="weather-pill">
+              <span className="weather-pill-icon">{weather.rain ? "🌧" : weather.temp < 50 ? "🧥" : weather.temp < 65 ? "🌤" : "☀️"}</span>
+              <span className="weather-pill-text">{weather.city} · {weather.temp_low}–{weather.temp}°F, {weather.conditions}</span>
+            </div>
+          )}
           <div className="style-input">
             <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="What's the occasion? e.g. 'first date at a wine bar' or 'casual but put-together for a museum'" rows={3} className="style-textarea" />
             {selected.length > 0 && <div className="anchor-pills"><span className="anchor-label">Anchored to:</span>{selected.map(id => { const item = wardrobe.find(i => i.id === id); return item ? <span key={id} className="anchor-pill">{item.name} <button onClick={() => toggle(id)}>×</button></span> : null; })}</div>}
@@ -1386,10 +1268,6 @@ function StyleTab({ wardrobe, profile, showNotification }) {
     </div>
   );
 }
-
-
-// ─── TRY ON TAB ───────────────────────────────────────────────────────────────
-
 
 // ─── PACK TAB ─────────────────────────────────────────────────────────────────
 const TRANSPORTATION_OPTIONS = [
@@ -1473,7 +1351,6 @@ function formatDate(dateStr) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-
 // ─── TRIP WIZARD ──────────────────────────────────────────────────────────────
 function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSave, onDone, onCancel, showNotification }) {
   const [step, setStep] = useState(1);
@@ -1524,7 +1401,6 @@ function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSav
         const wj = await weatherRes.json();
         if (weatherRes.ok) { const tripDays = wj.days.filter(d => d.date >= startDate && d.date <= endDate); weatherData = { ...wj, days: tripDays.length > 0 ? tripDays : wj.days.slice(0, 5) }; }
       } catch {}
-
       let calendarEvents = [];
       if (calendarConnected) {
         try {
@@ -1537,7 +1413,6 @@ function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSav
           }
         } catch {}
       }
-
       const wardrobeText = wardrobe.map(i => `- ${i.name} (${i.category}, ${i.color}, ${i.style})`).join("\n");
       const transport = TRANSPORTATION_OPTIONS.find(t => t.id === transportation)?.label || "";
       const bag = BAG_OPTIONS.find(b => b.id === bagSetup);
@@ -1557,7 +1432,6 @@ function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSav
         return `Day ${dayNum} (${d.date}): ${acts}${calForDay.length ? ` | Calendar: ${calForDay.join("; ")}` : ""}`;
       }).join("\n");
       const specialEventsText = specialEvents.length > 0 ? specialEvents.map(e => { const opt = SPECIAL_EVENT_OPTIONS.find(o => o.id === e.id); const dayNote = e.day ? ` (Day ${e.day})` : ""; return `  ★ ${opt?.label}${dayNote}: ${opt?.desc}`; }).join("\n") : "  None";
-
       const response = await fetch("/api/claude", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "claude-sonnet-4-5", max_tokens: 3000, messages: [{ role: "user", content: `Build a smart packing plan for this trip.\n\nDESTINATION: ${destination}\nDATES: ${startDate} to ${endDate} (${days.length} days)\nTRANSPORTATION: ${transport}\n${bagNote}\n${styleNote}\n\n${weatherSummary}\n\nDAILY ACTIVITIES:\n${daysText}\n\nSPECIAL EVENTS:\n${specialEventsText}\n\n${manualNotes ? `ADDITIONAL NOTES: ${manualNotes}` : ""}\n\nWARDROBE (${wardrobe.length} items):\n${wardrobeText}\n\nRespond ONLY with valid JSON:\n{"summary":"one-line trip strategy","days":[{"day":1,"date":"YYYY-MM-DD","weather":"brief","activities":"what's happening","outfit":["item names"],"note":"why this works","is_special":false}],"essentials":["pieces to pack"],"skip_list":["items not to pack"],"special_callouts":["special event outfit highlights"]}` }] })
@@ -1577,7 +1451,6 @@ function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSav
         <button className="btn-ghost" onClick={onCancel}>← Cancel</button>
         <div className="wizard-progress">{[1,2,3,4,5].map(n => <div key={n} className={`wizard-dot ${step >= n ? "wizard-dot-active" : ""} ${step === n ? "wizard-dot-current" : ""}`}>{n}</div>)}</div>
       </div>
-
       {step === 1 && <div className="wizard-step"><h2 className="wizard-title">Where & when?</h2><p className="wizard-sub">Let's start with the basics.</p>
         <label className="auth-label">Destination<input className="auth-input" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Paris, France" autoFocus /></label>
         <div className="pack-row">
@@ -1585,20 +1458,16 @@ function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSav
           <label className="auth-label">End date<input className="auth-input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
         </div>
       </div>}
-
       {step === 2 && <div className="wizard-step"><h2 className="wizard-title">How are you getting there?</h2><p className="wizard-sub">This affects packing strategy.</p>
         <div className="transport-grid">{TRANSPORTATION_OPTIONS.map(t => <button key={t.id} type="button" className={`transport-card ${transportation === t.id ? "transport-selected" : ""}`} onClick={() => setTransportation(t.id)}><span className="transport-emoji">{t.emoji}</span><span>{t.label}</span></button>)}</div>
         {isFlying && <div style={{ marginTop: "1.5rem" }}><h3 className="wizard-subtitle">What bag are you bringing?</h3><div className="bag-grid">{BAG_OPTIONS.map(b => <button key={b.id} type="button" className={`bag-card ${bagSetup === b.id ? "bag-selected" : ""}`} onClick={() => setBagSetup(b.id)}><span className="bag-emoji">{b.emoji}</span><div><div className="bag-label">{b.label}</div><div className="bag-desc">{b.desc}</div></div></button>)}</div></div>}
       </div>}
-
       {step === 3 && <div className="wizard-step"><h2 className="wizard-title">Plan your days</h2><p className="wizard-sub">Pick activities for each day.</p>
         <div className="days-list">{days.map((d, idx) => <DayCard key={idx} day={d} dayNum={idx + 1} onToggleAll={(actId) => { setDays(prev => prev.map((dy, i) => { if (i !== idx) return dy; const list = dy.activities || []; return { ...dy, activities: list.includes(actId) ? list.filter(a => a !== actId) : [...list, actId] }; })); }} onToggleSlot={(slot, actId) => toggleDayActivity(idx, slot, actId)} onSetMode={(mode) => updateDay(idx, { mode })} />)}</div>
       </div>}
-
       {step === 4 && <div className="wizard-step"><h2 className="wizard-title">Special events?</h2><p className="wizard-sub">Any moments where you want to look extra sharp?</p>
         <div className="special-events-grid">{SPECIAL_EVENT_OPTIONS.map(opt => { const selected = specialEvents.find(e => e.id === opt.id); return (<div key={opt.id} className={`special-event-card ${selected ? "special-selected" : ""}`}><button type="button" className="special-event-button" onClick={() => toggleSpecialEvent(opt.id)}><span className="special-emoji">{opt.emoji}</span><div><div className="special-label">{opt.label}</div><div className="special-desc">{opt.desc}</div></div></button>{selected && days.length > 0 && <div className="special-day-picker"><span className="special-day-label">Which day?</span><select className="special-day-select" value={selected.day || ""} onChange={(e) => setSpecialEventDay(opt.id, e.target.value ? Number(e.target.value) : null)}><option value="">Any / not sure</option>{days.map((d, i) => <option key={i} value={i + 1}>Day {i + 1} — {formatDate(d.date)}</option>)}</select></div>}</div>); })}</div>
       </div>}
-
       {step === 5 && <div className="wizard-step"><h2 className="wizard-title">Review & generate</h2><p className="wizard-sub">We'll pull live weather and calendar events, then build your plan.</p>
         <div className="review-grid">
           <div className="review-row"><strong>Destination</strong><span>{destination}</span></div>
@@ -1611,7 +1480,6 @@ function TripWizard({ trip, wardrobe, profile, session, calendarConnected, onSav
         <label className="auth-label" style={{ marginTop: "1.5rem" }}>Anything else? (optional)<textarea className="auth-input" rows={3} value={manualNotes} onChange={(e) => setManualNotes(e.target.value)} placeholder="Bringing my own toiletries. Don't forget my running shoes." /></label>
         <button className="btn-primary btn-large btn-full" style={{ marginTop: "1rem" }} onClick={handleGenerate} disabled={generating}>{generating ? "Building your plan... (15-30s)" : <><Icon.Sparkle /> Generate packing plan</>}</button>
       </div>}
-
       <div className="wizard-nav">
         {step > 1 && <button className="btn-ghost" onClick={() => setStep(step - 1)} disabled={generating}>← Back</button>}
         {step < totalSteps && <button className="btn-primary" onClick={() => setStep(step + 1)} disabled={!canAdvance() || generating} style={{ marginLeft: "auto" }}>Next →</button>}
@@ -1659,7 +1527,6 @@ function TripPlanView({ trip, onEdit, onBack }) {
     </div>
   );
 }
-
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 let _bgRemovalModule = null;
@@ -1723,7 +1590,6 @@ function colorToCSS(color) {
   return map[color.toLowerCase()] || "#d4cfc4";
 }
 
-
 // ─── STYLES ───────────────────────────────────────────────────────────────────
 const styles = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter+Tight:wght@300;400;500;600;700&family=Italiana&display=swap');
@@ -1738,7 +1604,6 @@ const styles = `
   --shadow-lg: 0 4px 12px rgba(26,26,26,0.08),0 20px 60px rgba(26,26,26,0.12);
 }
 body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--cream); color:var(--ink); -webkit-font-smoothing:antialiased; }
-.serif { font-family:'Cormorant Garamond',serif; }
 
 .loading-screen { position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--cream); }
 .loading-pulse { font-family:'Cormorant Garamond',serif;font-size:3rem;letter-spacing:0.3em;font-weight:500;animation:pulse 1.5s ease-in-out infinite; }
@@ -1784,6 +1649,11 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .dash-stat-label { font-size:0.625rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:0.5rem;line-height:1.3; }
 .dash-stat-num { font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:500;line-height:1;color:var(--ink); }
 .dash-stat-warn .dash-stat-num { color:var(--accent); }
+
+/* ── Weather pill ────────────────────────────────────────── */
+.weather-pill { display:inline-flex;align-items:center;gap:0.5rem;padding:0.375rem 0.875rem;background:white;border:1px solid var(--line-strong);border-radius:100px;font-size:0.8125rem;color:var(--ink-soft);margin-bottom:1rem;box-shadow:var(--shadow); }
+.weather-pill-icon { font-size:1rem;line-height:1; }
+.weather-pill-text { font-weight:500;color:var(--ink); }
 
 .dna-empty { background:white;border:1px solid var(--line);border-radius:16px;padding:3rem 2rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1rem; }
 .dna-empty-title { font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:500;margin:0;color:var(--ink); }
@@ -1859,21 +1729,8 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .upload-card:disabled { opacity:0.5;cursor:not-allowed; }
 .upload-card-primary { background:linear-gradient(135deg,var(--ink) 0%,var(--ink-soft) 100%) !important;color:var(--cream) !important;border-style:solid !important;border-color:var(--ink) !important;padding:1.5rem 1.75rem !important; }
 .upload-card-primary:hover:not(:disabled) { background:var(--ink-soft) !important;border-color:var(--ink-soft) !important; }
-
-/* Scan outfit button — warm accent to distinguish from primary add */
-.upload-card-scan {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%) !important;
-  color: var(--cream) !important;
-  border-style: solid !important;
-  border-color: var(--accent) !important;
-  padding: 1.5rem 1.75rem !important;
-}
-.upload-card-scan:hover:not(:disabled) {
-  background: var(--accent-light) !important;
-  border-color: var(--accent-light) !important;
-  transform: translateY(-1px);
-}
-
+.upload-card-scan { background:linear-gradient(135deg,var(--accent) 0%,var(--accent-light) 100%) !important;color:var(--cream) !important;border-style:solid !important;border-color:var(--accent) !important;padding:1.5rem 1.75rem !important; }
+.upload-card-scan:hover:not(:disabled) { background:var(--accent-light) !important;border-color:var(--accent-light) !important;transform:translateY(-1px); }
 .upload-title { font-weight:600;font-size:0.9375rem; }
 .upload-sub { font-size:0.8125rem;opacity:0.7;margin-top:0.125rem; }
 
@@ -2021,37 +1878,6 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .anchor-emoji { font-size:2.5rem;opacity:0.7; }
 .anchor-name { padding:0.625rem 0.75rem;font-size:0.8125rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 
-.key-gate { background:white;border:1px solid var(--line);border-radius:20px;padding:3rem 2rem;text-align:center;max-width:480px;margin:2rem auto; }
-.key-gate-icon { font-size:3rem;margin-bottom:1rem; }
-.key-gate h3 { font-family:'Cormorant Garamond',serif;font-size:1.75rem;margin-bottom:0.75rem; }
-.key-gate p { color:var(--ink-muted);margin-bottom:1.5rem;line-height:1.6; }
-.key-gate .auth-input { margin-bottom:1rem; }
-.key-note { font-size:0.75rem;color:var(--ink-muted);margin-top:1rem; }
-.status-dot { display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);animation:blink 2s infinite; }
-@keyframes blink { 0%,100%{opacity:1}50%{opacity:0.4} }
-.change-key-btn { background:none;border:none;color:var(--ink-muted);cursor:pointer;font-family:inherit;font-size:0.8125rem;text-decoration:underline;margin-left:1rem; }
-.change-key-btn:hover { color:var(--ink); }
-.tryon-flow { display:flex;flex-direction:column;gap:2rem; }
-.tryon-step { background:white;border:1px solid var(--line);border-radius:16px;padding:1.5rem;position:relative; }
-.step-number { position:absolute;top:-12px;left:1.5rem;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--cream);display:flex;align-items:center;justify-content:center;font-size:0.8125rem;font-weight:600; }
-.step-title { font-family:'Cormorant Garamond',serif;font-size:1.25rem;margin-bottom:1rem;margin-top:0.5rem; }
-.person-preview { display:flex;gap:1rem;align-items:center; }
-.person-preview img { width:120px;height:120px;object-fit:cover;border-radius:12px; }
-.muted-note { color:var(--ink-muted);font-size:0.875rem;padding:1rem 0; }
-.garment-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0.75rem; }
-.garment-card { background:white;border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;padding:0;font-family:inherit;transition:all 0.2s; }
-.garment-card:hover { transform:translateY(-2px); }
-.garment-selected { border-color:var(--ink);box-shadow:var(--shadow); }
-.garment-card img { width:100%;aspect-ratio:1;object-fit:cover;display:block; }
-.garment-name { padding:0.5rem;font-size:0.75rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.tryon-result h3,.tryon-history h3 { font-family:'Cormorant Garamond',serif;font-size:1.5rem;margin-bottom:1rem; }
-.before-after { display:grid;grid-template-columns:1fr 1fr;gap:1rem; }
-.before-after label { font-size:0.6875rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);display:block;margin-bottom:0.5rem; }
-.before-after img { width:100%;border-radius:12px; }
-.history-strip { display:flex;gap:0.75rem;overflow-x:auto;padding-bottom:0.5rem; }
-.history-thumb { width:96px;height:96px;object-fit:cover;border-radius:10px;cursor:pointer;flex-shrink:0;transition:transform 0.2s; }
-.history-thumb:hover { transform:scale(1.05); }
-
 .pack-row { display:flex;gap:1rem; }
 .pack-row>* { flex:1; }
 .pack-plan { display:flex;flex-direction:column;gap:1.5rem; }
@@ -2168,8 +1994,7 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .feedback-btn { background:transparent;border:1px solid var(--line);color:var(--ink-muted);padding:0.4rem 0.875rem;border-radius:100px;font-family:inherit;font-size:0.8125rem;font-weight:500;cursor:pointer;transition:all 0.2s; }
 .feedback-btn:hover { border-color:var(--ink);color:var(--ink);background:var(--cream-dark); }
 .feedback-modal { max-width:520px; }
-.feedback-submitted { display:flex;flex-direction:column;align-items:center;padding:2.5rem 2rem;animation:feedbackFadeIn 0.3s ease; }
-@keyframes feedbackFadeIn { from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)} }
+.feedback-submitted { display:flex;flex-direction:column;align-items:center;padding:2.5rem 2rem; }
 .feedback-check { width:56px;height:56px;border-radius:50%;background:var(--success);color:white;display:flex;align-items:center;justify-content:center;font-size:1.75rem;font-weight:600; }
 .feedback-kind-row { display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:1rem; }
 .feedback-kind-btn { padding:0.875rem 1rem;background:white;border:2px solid var(--line);border-radius:12px;font-family:inherit;cursor:pointer;transition:all 0.15s;text-align:left; }
@@ -2193,7 +2018,6 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .auth-input { font-family:inherit;font-size:1rem;color:var(--ink);padding:0.875rem 1rem;background:rgba(255,255,255,0.6);border:1px solid var(--line-strong);border-radius:10px;transition:all 0.2s; }
 .auth-input:focus { outline:none;border-color:var(--accent);background:white; }
 
-/* Help tip */
 .help-tip-wrap { position:relative;display:inline-flex;align-items:center;margin-left:0.5rem; }
 .help-tip-btn { background:none;border:none;cursor:pointer;color:var(--ink-muted);display:flex;align-items:center;padding:0;line-height:1; }
 .help-tip-btn:hover { color:var(--ink); }
@@ -2204,9 +2028,7 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 @media (max-width:640px) {
   .upload-row { grid-template-columns:1fr; }
   .pack-row { flex-direction:column; }
-  .before-after { grid-template-columns:1fr; }
   .section-title { font-size:2rem; }
-  .activity-grid { grid-template-columns:1fr 1fr; }
   .day-activities { grid-template-columns:1fr 1fr; }
   .pref-btn span { display:none; }
   .feedback-btn { padding:0.35rem 0.7rem;font-size:0.75rem; }
