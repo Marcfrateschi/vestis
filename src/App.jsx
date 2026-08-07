@@ -200,6 +200,27 @@ function CameraModal({ onCapture, onClose, facing = "environment" }) {
 }
 
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
+// ─── SUBSCRIPTION HELPERS ─────────────────────────────────────────────────────
+const TRIAL_DAYS = 14;
+
+function getAccessStatus(profile) {
+  if (!profile) return "trial";
+  const status = profile.subscription_status;
+  if (status === "active" || status === "promo") return "active";
+  const trialStart = profile.trial_started_at ? new Date(profile.trial_started_at) : null;
+  if (trialStart) {
+    const daysSince = Math.floor((Date.now() - trialStart) / (1000 * 60 * 60 * 24));
+    if (daysSince < TRIAL_DAYS) return "trial";
+  }
+  return "expired";
+}
+
+function trialDaysLeft(profile) {
+  if (!profile?.trial_started_at) return TRIAL_DAYS;
+  const daysSince = Math.floor((Date.now() - new Date(profile.trial_started_at)) / (1000 * 60 * 60 * 24));
+  return Math.max(0, TRIAL_DAYS - daysSince);
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -210,8 +231,11 @@ function App() {
   const [profile, setProfile] = useState(null);
   const [showStyleModal, setShowStyleModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [showPaywall, setShowPaywall] = useState(false);
 
   const showNotification = (msg) => { setNotification(msg); setTimeout(() => setNotification(null), 3500); };
+  const accessStatus = getAccessStatus(profile);
+  const hasAccess = accessStatus === "trial" || accessStatus === "active";
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => { setSession(session); setAuthChecking(false); });
@@ -317,6 +341,14 @@ function App() {
   if (authChecking) return <div className="loading-screen"><div className="loading-pulse">VESTIS</div></div>;
   if (!session) return <AuthScreen onAuthSuccess={setSession} />;
 
+  // Show paywall if trial expired and no active subscription
+  if (!hasAccess || showPaywall) {
+    return <PaywallScreen session={session} profile={profile} onAccess={(updatedProfile) => { setProfile(updatedProfile); setShowPaywall(false); }} onSignOut={handleSignOut} />;
+  }
+
+  const daysLeft = trialDaysLeft(profile);
+  const showTrialBanner = accessStatus === "trial" && daysLeft <= 7;
+
   return (
     <div className="app-shell">
       {notification && <div className="notification">{notification}</div>}
@@ -336,6 +368,13 @@ function App() {
           <button className="signout-btn" onClick={handleSignOut} title="Sign out"><Icon.LogOut /></button>
         </div>
       </header>
+
+      {showTrialBanner && (
+        <div className="trial-banner">
+          <span>{daysLeft === 0 ? "Your trial ends today." : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in your free trial.`}</span>
+          <button className="trial-banner-btn" onClick={() => setShowPaywall(true)}>Subscribe or enter code</button>
+        </div>
+      )}
 
       <nav className="tab-nav">
         {[
@@ -365,6 +404,86 @@ function App() {
 
       {showStyleModal && <StylePreferenceModal onSave={saveStylePreference} onClose={() => setShowStyleModal(false)} allowClose={profile?.style_preference === "mens" || profile?.style_preference === "womens"} />}
       {showFeedbackModal && <FeedbackModal session={session} tab={tab} onClose={() => setShowFeedbackModal(false)} showNotification={showNotification} />}
+    </div>
+  );
+}
+
+// ─── PAYWALL SCREEN ───────────────────────────────────────────────────────────
+function PaywallScreen({ session, profile, onAccess, onSignOut }) {
+  const [promoCode, setPromoCode] = useState("");
+  const [showPromo, setShowPromo] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const isExpired = getAccessStatus(profile) === "expired";
+
+  const redeemPromo = async () => {
+    const code = promoCode.trim().toUpperCase();
+    if (!code) return;
+    setLoading(true); setError(null);
+    try {
+      const { data: codeRow, error: codeErr } = await supabase
+        .from("promo_codes").select("*").eq("code", code).eq("active", true).maybeSingle();
+      if (codeErr) throw codeErr;
+      if (!codeRow) { setError("That code isn't valid. Check the spelling and try again."); return; }
+      const usedBy = codeRow.used_by || [];
+      if (usedBy.includes(session.user.id)) { setError("You've already used this code."); return; }
+      await supabase.from("promo_codes").update({ used_by: [...usedBy, session.user.id] }).eq("code", code);
+      const { data: updatedProfile, error: profErr } = await supabase
+        .from("profiles").update({ subscription_status: "promo", promo_code_used: code })
+        .eq("id", session.user.id).select().single();
+      if (profErr) throw profErr;
+      onAccess(updatedProfile);
+    } catch (err) { setError("Something went wrong. Please try again."); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <div className="paywall-wrap">
+      <div className="paywall-content">
+        <div className="auth-mark" style={{ marginBottom: "1.5rem" }}>V</div>
+        <h1 className="auth-wordmark-v2" style={{ marginBottom: "0.5rem" }}>VESTIS</h1>
+        <div className="auth-divider-v2"></div>
+        {isExpired ? (
+          <p className="paywall-headline">Your free trial has ended.</p>
+        ) : (
+          <p className="paywall-headline">Continue with VESTIS.</p>
+        )}
+        <p className="paywall-sub">Your wardrobe, your style, your AI stylist — always on call.</p>
+        <div className="paywall-card">
+          <div className="paywall-plan-label">VESTIS Plus</div>
+          <div className="paywall-price"><span className="paywall-price-amount">$4.99</span><span className="paywall-price-period">/month</span></div>
+          <ul className="paywall-features">
+            <li>Unlimited AI outfit recommendations</li>
+            <li>Wardrobe DNA analysis</li>
+            <li>Smart packing with live weather</li>
+            <li>Selfie wear tracking</li>
+            <li>Virtual Try-On (coming soon)</li>
+          </ul>
+          <a href="https://buy.stripe.com/vestis" className="btn-primary btn-large btn-full"
+            style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
+            Subscribe for $4.99/month
+          </a>
+          <p className="paywall-stripe-note">Secure payment via Stripe · Cancel anytime</p>
+        </div>
+        {!showPromo ? (
+          <button className="paywall-promo-link" onClick={() => setShowPromo(true)}>Have a promo code?</button>
+        ) : (
+          <div className="paywall-promo-box">
+            <p className="paywall-promo-label">Enter your promo code</p>
+            <div className="paywall-promo-row">
+              <input className="auth-input-v2" value={promoCode}
+                onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setError(null); }}
+                placeholder="VESTIS2025" style={{ flex: 1, textTransform: "uppercase", letterSpacing: "0.1em" }}
+                onKeyDown={(e) => e.key === "Enter" && redeemPromo()} autoFocus />
+              <button className="btn-primary" onClick={redeemPromo} disabled={loading || !promoCode.trim()}>
+                {loading ? "..." : "Apply"}
+              </button>
+            </div>
+            {error && <div className="auth-error-v2" style={{ marginTop: "0.5rem" }}>{error}</div>}
+          </div>
+        )}
+        <button className="paywall-signout" onClick={onSignOut}>Sign out</button>
+      </div>
     </div>
   );
 }
@@ -2016,6 +2135,33 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .help-tip-close { position:absolute;top:0.5rem;right:0.5rem;background:none;border:none;color:rgba(245,240,230,0.6);cursor:pointer;font-size:1.25rem;line-height:1;padding:0; }
 .help-tip-close:hover { color:var(--cream); }
 
+
+/* ── Trial banner ────────────────────────────────────────── */
+.trial-banner { display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:0.625rem 1.5rem;background:var(--ink);color:var(--cream);font-size:0.8125rem; }
+.trial-banner-btn { background:transparent;border:1px solid rgba(245,240,230,0.4);color:var(--cream);padding:0.375rem 0.875rem;border-radius:100px;font-family:inherit;font-size:0.75rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap; }
+.trial-banner-btn:hover { background:rgba(245,240,230,0.15); }
+
+/* ── Paywall screen ──────────────────────────────────────── */
+.paywall-wrap { min-height:100vh;background:var(--cream);display:flex;align-items:center;justify-content:center;padding:2rem 1.5rem; }
+.paywall-content { width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;animation:authFadeIn 0.5s ease-out; }
+.paywall-headline { font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:500;color:var(--ink);text-align:center;margin-bottom:0.375rem; }
+.paywall-sub { font-size:0.9375rem;color:var(--ink-muted);text-align:center;margin-bottom:2rem;line-height:1.5;max-width:300px; }
+.paywall-card { width:100%;background:white;border:1px solid var(--line);border-radius:20px;padding:2rem;margin-bottom:1.5rem;display:flex;flex-direction:column;gap:1rem; }
+.paywall-plan-label { font-size:0.6875rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold); }
+.paywall-price { display:flex;align-items:baseline;gap:0.25rem; }
+.paywall-price-amount { font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:500;color:var(--ink);line-height:1; }
+.paywall-price-period { font-size:1rem;color:var(--ink-muted); }
+.paywall-features { list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.5rem;border-top:1px solid var(--line);padding-top:1rem; }
+.paywall-features li { font-size:0.9375rem;color:var(--ink);padding-left:1.25rem;position:relative; }
+.paywall-features li::before { content:"✓";position:absolute;left:0;color:var(--gold);font-weight:600; }
+.paywall-stripe-note { font-size:0.75rem;color:var(--ink-muted);text-align:center;margin:0; }
+.paywall-promo-link { background:transparent;border:none;font-family:inherit;font-size:0.875rem;color:var(--ink-muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0.25rem; }
+.paywall-promo-link:hover { color:var(--ink); }
+.paywall-promo-box { width:100%;display:flex;flex-direction:column;gap:0.625rem;padding:1.25rem;background:white;border:1px solid var(--line);border-radius:14px; }
+.paywall-promo-label { font-size:0.75rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);margin:0; }
+.paywall-promo-row { display:flex;gap:0.625rem; }
+.paywall-signout { background:transparent;border:none;font-family:inherit;font-size:0.8125rem;color:var(--ink-muted);cursor:pointer;margin-top:1.5rem;padding:0.25rem; }
+.paywall-signout:hover { color:var(--ink); }
 @media (max-width:640px) {
   .upload-row { grid-template-columns:1fr; }
   .pack-row { flex-direction:column; }
