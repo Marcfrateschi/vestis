@@ -111,9 +111,9 @@ function AuthScreen({ onAuthSuccess }) {
       <div className="auth-dot-pattern"></div>
       <div className="auth-content">
         <div className="auth-mark">V</div>
-        <h1 className="auth-wordmark-v2">VESTIS</h1>
+        <h1 className="auth-wordmark-v2">THE LEWK</h1>
         <div className="auth-divider-v2"></div>
-        <p className="auth-tagline-v2">There's a difference between<br/>owning clothes and having a wardrobe.</p>
+        <p className="auth-tagline-v2">Your wardrobe, decoded.<br/>Your style, defined.</p>
         <form onSubmit={handleSubmit} className="auth-form-v2">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className="auth-input-v2" placeholder="Email" />
           {mode !== "reset" && (
@@ -134,7 +134,7 @@ function AuthScreen({ onAuthSuccess }) {
           {mode === "reset" && <button onClick={() => { setMode("login"); setError(null); setMessage(null); }} className="auth-link-v2"><span>Back to sign in</span></button>}
         </div>
         <div className="auth-footer">
-          <span className="auth-footer-mark">VESTIS</span>
+          <span className="auth-footer-mark">THE LEWK</span>
           <span className="auth-footer-sep">·</span>
           <span>Your wardrobe, intelligent.</span>
         </div>
@@ -247,7 +247,7 @@ function App() {
     const url = new URL(window.location.href);
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
-    if (code && state === "vestis_calendar" && session?.user?.id) {
+    if (code && state === "thelwk_calendar" && session?.user?.id) {
       (async () => {
         try {
           const redirectUri = `${window.location.origin}/`;
@@ -338,7 +338,7 @@ function App() {
     } catch (err) { showNotification("Failed to update: " + err.message); return null; }
   };
 
-  if (authChecking) return <div className="loading-screen"><div className="loading-pulse">VESTIS</div></div>;
+  if (authChecking) return <div className="loading-screen"><div className="loading-pulse">THE LEWK</div></div>;
   if (!session) return <AuthScreen onAuthSuccess={setSession} />;
 
   // Show paywall if trial expired and no active subscription
@@ -355,7 +355,7 @@ function App() {
       <header className="app-header">
         <div className="brand">
           <div className="brand-mark">V</div>
-          <h1 className="brand-name">VESTIS</h1>
+          <h1 className="brand-name">THE LEWK</h1>
         </div>
         <div className="header-actions">
           <button className="pref-btn" onClick={() => setShowStyleModal(true)} title="Change style preference">
@@ -441,16 +441,16 @@ function PaywallScreen({ session, profile, onAccess, onSignOut }) {
     <div className="paywall-wrap">
       <div className="paywall-content">
         <div className="auth-mark" style={{ marginBottom: "1.5rem" }}>V</div>
-        <h1 className="auth-wordmark-v2" style={{ marginBottom: "0.5rem" }}>VESTIS</h1>
+        <h1 className="auth-wordmark-v2" style={{ marginBottom: "0.5rem" }}>THE LEWK</h1>
         <div className="auth-divider-v2"></div>
         {isExpired ? (
           <p className="paywall-headline">Your free trial has ended.</p>
         ) : (
-          <p className="paywall-headline">Continue with VESTIS.</p>
+          <p className="paywall-headline">Continue with The Lewk.</p>
         )}
         <p className="paywall-sub">Your wardrobe, your style, your AI stylist — always on call.</p>
         <div className="paywall-card">
-          <div className="paywall-plan-label">VESTIS Plus</div>
+          <div className="paywall-plan-label">THE LEWK Plus</div>
           <div className="paywall-price"><span className="paywall-price-amount">$4.99</span><span className="paywall-price-period">/month</span></div>
           <ul className="paywall-features">
             <li>Unlimited AI outfit recommendations</li>
@@ -473,7 +473,7 @@ function PaywallScreen({ session, profile, onAccess, onSignOut }) {
             <div className="paywall-promo-row">
               <input className="auth-input-v2" value={promoCode}
                 onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setError(null); }}
-                placeholder="VESTIS2025" style={{ flex: 1, textTransform: "uppercase", letterSpacing: "0.1em" }}
+                placeholder="THELWK2026" style={{ flex: 1, textTransform: "uppercase", letterSpacing: "0.1em" }}
                 onKeyDown={(e) => e.key === "Enter" && redeemPromo()} autoFocus />
               <button className="btn-primary" onClick={redeemPromo} disabled={loading || !promoCode.trim()}>
                 {loading ? "..." : "Apply"}
@@ -499,7 +499,7 @@ function StylePreferenceModal({ onSave, onClose, allowClose }) {
     <div className="modal-overlay" onClick={allowClose ? onClose : undefined}>
       <div className="detail-modal style-pref-modal" onClick={(e) => e.stopPropagation()}>
         {allowClose && <button className="modal-close" onClick={onClose}><Icon.X /></button>}
-        <h3 className="detail-name" style={{ marginTop: 0 }}>Welcome to VESTIS</h3>
+        <h3 className="detail-name" style={{ marginTop: 0 }}>Welcome to The Lewk</h3>
         <p style={{ color: "var(--ink-muted)", fontSize: "0.9375rem", marginBottom: "1.5rem" }}>To give you better styling recommendations, which clothing categories should I focus on?</p>
         <div className="style-pref-options">
           {options.map(opt => (
@@ -551,7 +551,7 @@ function FeedbackModal({ session, tab, onClose, showNotification }) {
     <div className="modal-overlay" onClick={onClose}>
       <div className="detail-modal feedback-modal" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close" onClick={onClose}><Icon.X /></button>
-        <h3 className="detail-name" style={{ marginTop: 0 }}>Help us shape VESTIS</h3>
+        <h3 className="detail-name" style={{ marginTop: 0 }}>Help us shape The Lewk</h3>
         <p style={{ color: "var(--ink-muted)", fontSize: "0.9375rem", marginBottom: "1.25rem" }}>Found something broken? Have a thought? Tell us — we read everything.</p>
         <div className="feedback-kind-row">
           <button type="button" className={`feedback-kind-btn ${kind === "feedback" ? "feedback-kind-active" : ""}`} onClick={() => setKind("feedback")}>
@@ -664,7 +664,7 @@ function SelfieLogger({ wardrobe, session, profile, onLogged, showNotification }
       <div className="selfie-fab-wrap">
         <span className="selfie-fab-help">
           <HelpTip label="How Log fit works">
-            <strong>Tap after you get dressed.</strong> Snap a mirror selfie or outfit photo. VESTIS matches it to your wardrobe and logs what you wore — no manual tracking needed.
+            <strong>Tap after you get dressed.</strong> Snap a mirror selfie or outfit photo. The Lewk matches it to your wardrobe and logs what you wore — no manual tracking needed.
           </HelpTip>
         </span>
         <button className="selfie-fab" onClick={open} title="Log what I'm wearing" disabled={stage === "analyzing"}>
@@ -952,7 +952,7 @@ function WardrobeTab({ wardrobe, loading, session, profile, onAdd, onRemove, onU
   return (
     <div className="tab-content">
       {wardrobe.length > 0 && (<div className="dash-greeting"><div className="dash-greeting-eyebrow">{greeting}</div><h2 className="dash-greeting-name">Welcome back, <i>{displayName}</i></h2></div>)}
-      {wardrobe.length > 0 && insightMessage && (<div className="dash-insight-card"><div className="dash-insight-mark">V</div><div className="dash-insight-content"><div className="dash-insight-label">VESTIS Insight</div><div className="dash-insight-text">{insightMessage}</div></div></div>)}
+      {wardrobe.length > 0 && insightMessage && (<div className="dash-insight-card"><div className="dash-insight-mark">V</div><div className="dash-insight-content"><div className="dash-insight-label">THE LEWK Insight</div><div className="dash-insight-text">{insightMessage}</div></div></div>)}
       {wardrobe.length > 0 && (
         <div className="dash-stats">
           <div className="dash-stat"><div className="dash-stat-label">Pieces</div><div className="dash-stat-num">{dashStats.total}</div></div>
@@ -963,8 +963,8 @@ function WardrobeTab({ wardrobe, loading, session, profile, onAdd, onRemove, onU
       )}
       <div className="section-header" style={{ marginTop: wardrobe.length > 0 ? "1rem" : "0" }}>
         <div>
-          <h2 className="section-title">{wardrobe.length === 0 ? "Your Wardrobe" : "All Items"}<HelpTip label="How adding photos works"><strong>For best results:</strong> plain background, good lighting, just the garment laid flat or hung up. VESTIS auto-tags color, style, and category.</HelpTip></h2>
-          {wardrobe.length === 0 && <p className="section-sub">Start by adding a piece — VESTIS does the rest.</p>}
+          <h2 className="section-title">{wardrobe.length === 0 ? "Your Wardrobe" : "All Items"}<HelpTip label="How adding photos works"><strong>For best results:</strong> plain background, good lighting, just the garment laid flat or hung up. The Lewk auto-tags color, style, and category.</HelpTip></h2>
+          {wardrobe.length === 0 && <p className="section-sub">Start by adding a piece — The Lewk does the rest.</p>}
         </div>
       </div>
       <div className="upload-row">
@@ -1124,7 +1124,7 @@ function DNATab({ wardrobe, session, profile, showNotification }) {
         <h2 className="section-title">Wardrobe DNA<HelpTip label="What is Wardrobe DNA?"><strong>Your style profile, decoded.</strong> AI analyzes every item and shows you who you are by what you own — style breakdown, color palette, formality lean, and gaps worth filling.</HelpTip></h2>
         <p className="section-sub">Who you are, decoded from what you wear</p>
       </div></div>
-      {!hasMinimum && <div className="dna-empty"><h3 className="dna-empty-title">Add 5+ items to unlock your DNA</h3><p className="dna-empty-sub">VESTIS needs a baseline before the analysis is meaningful. You currently have <strong>{wardrobe.length}</strong> {wardrobe.length === 1 ? "item" : "items"}.</p></div>}
+      {!hasMinimum && <div className="dna-empty"><h3 className="dna-empty-title">Add 5+ items to unlock your DNA</h3><p className="dna-empty-sub">The Lewk needs a baseline before the analysis is meaningful. You currently have <strong>{wardrobe.length}</strong> {wardrobe.length === 1 ? "item" : "items"}.</p></div>}
       {hasMinimum && !dna && <div className="dna-empty"><h3 className="dna-empty-title">Decode your wardrobe</h3><p className="dna-empty-sub">Run analysis on your {wardrobe.length} items. Takes about 15 seconds.</p><button className="btn-primary btn-large" onClick={computeDNA} disabled={analyzing}>{analyzing ? "Analyzing..." : <><Icon.Sparkle /> Compute my DNA</>}</button></div>}
       {dna && (
         <>
@@ -2188,7 +2188,7 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 }
 `;
 
-export default function VESTIS() {
+export default function LEWK() {
   return (
     <>
       <style>{styles}</style>
