@@ -1,0 +1,28 @@
+{
+  "appId": "com.marcfrateschi.thelewk",
+  "appName": "The Lewk",
+  "webDir": "dist",
+  "server": {
+    "iosScheme": "https",
+    "hostname": "localhost"
+  },
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#f5f0e6"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#f5f0e6",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#f5f0e6"
+    },
+    "Keyboard": {
+      "resize": "body"
+    }
+  }
+}

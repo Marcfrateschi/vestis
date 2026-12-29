@@ -1,30 +1,32 @@
-// Fetches Google Calendar events for a given date range.
-// Frontend passes the user's access_token (from the google_tokens table).
+import { applyCors, parseBody } from "./_cors.js";
 
 export default async function handler(req, res) {
-  res.setHeader('Content-Type', 'application/json');
+  res.setHeader("Content-Type", "application/json");
+  if (applyCors(req, res)) return;
 
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch { return res.status(400).json({ error: 'Invalid JSON' }); }
+  let body;
+  try {
+    body = parseBody(req);
+  } catch {
+    return res.status(400).json({ error: "Invalid JSON" });
   }
 
   const { access_token, refresh_token, time_min, time_max } = body || {};
   if (!access_token || !time_min || !time_max) {
-    return res.status(400).json({ error: 'Missing access_token, time_min, or time_max' });
+    return res.status(400).json({ error: "Missing access_token, time_min, or time_max" });
   }
 
   const fetchEvents = async (token) => {
     const params = new URLSearchParams({
       timeMin: time_min,
       timeMax: time_max,
-      singleEvents: 'true',
-      orderBy: 'startTime',
-      maxResults: '50',
+      singleEvents: "true",
+      orderBy: "startTime",
+      maxResults: "50",
     });
     return fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -34,16 +36,15 @@ export default async function handler(req, res) {
   try {
     let response = await fetchEvents(access_token);
 
-    // If token expired, try to refresh
     if (response.status === 401 && refresh_token) {
-      const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           client_id: process.env.GOOGLE_CLIENT_ID,
           client_secret: process.env.GOOGLE_CLIENT_SECRET,
           refresh_token,
-          grant_type: 'refresh_token',
+          grant_type: "refresh_token",
         }).toString(),
       });
 
@@ -57,16 +58,16 @@ export default async function handler(req, res) {
           expires_in: refreshData.expires_in,
         });
       }
-      return res.status(401).json({ error: 'Token expired and refresh failed', detail: refreshData });
+      return res.status(401).json({ error: "Token expired and refresh failed" });
     }
 
     const data = await response.json();
     if (!response.ok) {
-      return res.status(response.status).json({ error: 'Calendar fetch failed', detail: data });
+      return res.status(response.status).json({ error: "Calendar fetch failed" });
     }
 
     return res.status(200).json({ events: data.items || [] });
   } catch (err) {
-    return res.status(500).json({ error: 'Calendar error', detail: err.message });
+    return res.status(500).json({ error: "Calendar error", detail: err.message });
   }
 }

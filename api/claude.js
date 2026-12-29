@@ -1,37 +1,36 @@
-// Vercel serverless function — proxies requests to Anthropic API
-// so we don't expose the API key in the browser.
+import { applyCors, parseBody } from "./_cors.js";
 
+// Proxies Anthropic requests so the API key never ships in the iOS or web client.
 export default async function handler(req, res) {
-  res.setHeader('Content-Type', 'application/json');
+  res.setHeader("Content-Type", "application/json");
+  if (applyCors(req, res)) return;
 
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'ANTHROPIC_API_KEY env var not set in Vercel' });
+    return res.status(500).json({ error: "Styling is temporarily unavailable. ANTHROPIC_API_KEY is not configured on the server." });
   }
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    try {
-      body = JSON.parse(body);
-    } catch (err) {
-      return res.status(400).json({ error: 'Invalid JSON body', detail: err.message });
-    }
+  let body;
+  try {
+    body = parseBody(req);
+  } catch (err) {
+    return res.status(400).json({ error: "Invalid JSON body", detail: err.message });
   }
-  if (!body || typeof body !== 'object') {
-    return res.status(400).json({ error: 'Missing request body' });
+  if (!body || typeof body !== "object") {
+    return res.status(400).json({ error: "Missing request body" });
   }
 
   try {
-    const upstream = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
+    const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify(body),
     });
@@ -42,15 +41,14 @@ export default async function handler(req, res) {
       data = JSON.parse(text);
     } catch {
       return res.status(502).json({
-        error: 'Anthropic returned non-JSON response',
+        error: "Anthropic returned a non-JSON response",
         status: upstream.status,
-        body: text.slice(0, 500),
       });
     }
 
     if (!upstream.ok) {
       return res.status(upstream.status).json({
-        error: 'Anthropic API error',
+        error: data?.error?.message || "The stylist could not complete that request.",
         status: upstream.status,
         detail: data,
       });
@@ -58,8 +56,8 @@ export default async function handler(req, res) {
 
     return res.status(200).json(data);
   } catch (err) {
-    return res.status(500).json({
-      error: 'Proxy fetch failed',
+    return res.status(502).json({
+      error: "Could not reach the styling service. Please try again.",
       detail: err.message,
     });
   }
