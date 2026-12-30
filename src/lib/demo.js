@@ -32,7 +32,6 @@ function loadState() {
     outfit_logs: [],
     tryon_history: [],
     google_tokens: [],
-    promo_codes: [{ code: "THELEWK2026", active: true, used_by: [] }],
   };
 }
 
@@ -309,8 +308,6 @@ export function createDemoClient() {
         state.profiles = [{
           id: "demo-user",
           style_preference: "mens",
-          trial_started_at: new Date().toISOString(),
-          subscription_status: "trial",
           keep_selfies: true,
           enhance_photos_default: false,
         }];

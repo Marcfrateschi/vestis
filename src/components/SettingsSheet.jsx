@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PRIVACY_POLICY_URL, SUPPORT_EMAIL } from "../lib/config.js";
+import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, SUPPORT_URL } from "../lib/config.js";
 import { apiFetch } from "../lib/api.js";
 import { supabase } from "../lib/supabase.js";
 
@@ -49,6 +49,7 @@ export default function SettingsSheet({ session, profile, onClose, onSignOut, on
         </label>
 
         <a className="settings-link" href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer">Privacy policy</a>
+        <a className="settings-link" href={SUPPORT_URL} target="_blank" rel="noreferrer">Support</a>
         <a className="settings-link" href={`mailto:${SUPPORT_EMAIL}`}>Contact support</a>
         <button className="settings-link" onClick={onSignOut}>Sign out</button>
 

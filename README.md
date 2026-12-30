@@ -65,6 +65,7 @@ Public (embedded in the client at build time):
 - `VITE_API_BASE_URL` — required for the iOS app, e.g. `https://your-app.vercel.app`
 - `VITE_GOOGLE_CLIENT_ID` — optional, for Calendar connect
 - `VITE_PRIVACY_POLICY_URL`
+- `VITE_SUPPORT_URL`
 
 Server-only (Vercel):
 - `ANTHROPIC_API_KEY`

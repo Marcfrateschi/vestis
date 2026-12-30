@@ -6,9 +6,6 @@ create extension if not exists "pgcrypto";
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   style_preference text,
-  trial_started_at timestamptz default now(),
-  subscription_status text default 'trial',
-  promo_code_used text,
   keep_selfies boolean default true,
   enhance_photos_default boolean default true,
   wardrobe_dna jsonb,
@@ -86,12 +83,6 @@ create table if not exists public.feedback (
   created_at timestamptz default now()
 );
 
-create table if not exists public.promo_codes (
-  code text primary key,
-  active boolean default true,
-  used_by uuid[] default '{}'
-);
-
 alter table public.profiles enable row level security;
 alter table public.wardrobe_items enable row level security;
 alter table public.outfit_logs enable row level security;
@@ -99,7 +90,6 @@ alter table public.trips enable row level security;
 alter table public.tryon_history enable row level security;
 alter table public.google_tokens enable row level security;
 alter table public.feedback enable row level security;
-alter table public.promo_codes enable row level security;
 
 create policy "profiles self" on public.profiles
   for all using (auth.uid() = id) with check (auth.uid() = id);
@@ -115,10 +105,6 @@ create policy "google tokens self" on public.google_tokens
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "feedback insert self" on public.feedback
   for insert with check (auth.uid() = user_id);
-create policy "promo read active" on public.promo_codes
-  for select using (active = true);
-create policy "promo update used_by" on public.promo_codes
-  for update using (active = true);
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -127,8 +113,8 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, trial_started_at, subscription_status)
-  values (new.id, now(), 'trial')
+  insert into public.profiles (id)
+  values (new.id)
   on conflict (id) do nothing;
   return new;
 end;
