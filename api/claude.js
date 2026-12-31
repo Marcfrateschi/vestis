@@ -1,4 +1,5 @@
 import { applyCors, parseBody } from "./_cors.js";
+import { normalizeClaudeRequest, normalizeClaudeResponse } from "./_claude.js";
 
 // Proxies Anthropic requests so the API key never ships in the iOS or web client.
 export default async function handler(req, res) {
@@ -24,8 +25,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Missing request body" });
   }
 
+  const payload = normalizeClaudeRequest(body);
+
   try {
-    const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+    const send = (body) => fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -35,7 +38,14 @@ export default async function handler(req, res) {
       body: JSON.stringify(body),
     });
 
-    const text = await upstream.text();
+    let upstream = await send(payload);
+    let text = await upstream.text();
+    if (!upstream.ok && upstream.status === 400 && /thinking/i.test(text)) {
+      const retry = { ...payload };
+      delete retry.thinking;
+      upstream = await send(retry);
+      text = await upstream.text();
+    }
     let data;
     try {
       data = JSON.parse(text);
@@ -54,7 +64,7 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json(data);
+    return res.status(200).json(normalizeClaudeResponse(data));
   } catch (err) {
     return res.status(502).json({
       error: "Could not reach the styling service. Please try again.",

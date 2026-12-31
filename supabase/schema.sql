@@ -9,8 +9,13 @@ create table if not exists public.profiles (
   keep_selfies boolean default true,
   enhance_photos_default boolean default true,
   wardrobe_dna jsonb,
+  ai_consent boolean,
+  ai_consent_at timestamptz,
   created_at timestamptz default now()
 );
+
+alter table public.profiles add column if not exists ai_consent boolean;
+alter table public.profiles add column if not exists ai_consent_at timestamptz;
 
 create table if not exists public.wardrobe_items (
   id uuid primary key default gen_random_uuid(),
@@ -127,12 +132,13 @@ create trigger on_auth_user_created
 
 insert into storage.buckets (id, name, public)
 values
-  ('wardrobe-photos', 'wardrobe-photos', true),
+  ('wardrobe-photos', 'wardrobe-photos', false),
   ('outfit-selfies', 'outfit-selfies', false)
-on conflict (id) do nothing;
+on conflict (id) do update set public = excluded.public;
 
+drop policy if exists "wardrobe photos read" on storage.objects;
 create policy "wardrobe photos read" on storage.objects
-  for select using (bucket_id = 'wardrobe-photos');
+  for select using (bucket_id = 'wardrobe-photos' and auth.uid()::text = (storage.foldername(name))[1]);
 create policy "wardrobe photos write" on storage.objects
   for insert with check (bucket_id = 'wardrobe-photos' and auth.uid()::text = (storage.foldername(name))[1]);
 create policy "wardrobe photos update" on storage.objects

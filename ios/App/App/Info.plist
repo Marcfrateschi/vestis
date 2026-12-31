@@ -33,7 +33,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>The Lewk can save try-on results to your photo library when you choose to keep them.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>The Lewk uses your location to include local weather in outfit recommendations. Location is not stored.</string>
+	<string>The Lewk uses approximate location to include local weather in outfit recommendations. Location is not stored.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

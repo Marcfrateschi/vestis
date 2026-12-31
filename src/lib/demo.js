@@ -355,6 +355,10 @@ export function createDemoClient() {
             const state = loadState();
             return { data: { publicUrl: state.files?.[path] || "" } };
           },
+          async createSignedUrl(path) {
+            const state = loadState();
+            return { data: { signedUrl: state.files?.[path] || path }, error: null };
+          },
         };
       },
     },

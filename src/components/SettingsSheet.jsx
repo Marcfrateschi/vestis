@@ -7,6 +7,7 @@ export default function SettingsSheet({ session, profile, onClose, onSignOut, on
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const keepSelfies = profile?.keep_selfies !== false;
+  const aiAllowed = profile?.ai_consent === true;
 
   const deleteAccount = async () => {
     setDeleting(true);
@@ -47,6 +48,38 @@ export default function SettingsSheet({ session, profile, onClose, onSignOut, on
             }}
           />
         </label>
+
+        <div className="settings-row">
+          <div>
+            <div className="settings-label">AI processing</div>
+            <div className="settings-sub">
+              {aiAllowed
+                ? "Allowed. Photos and wardrobe details may be sent to Anthropic and Fashn.ai."
+                : "Not allowed. AI features stay off until you tap Allow."}
+            </div>
+          </div>
+        </div>
+        {aiAllowed ? (
+          <button
+            className="settings-link"
+            onClick={async () => {
+              await onUpdateProfile({ ai_consent: false, ai_consent_at: null });
+              showNotification("AI processing is off. You can allow it again here.");
+            }}
+          >
+            Revoke AI permission
+          </button>
+        ) : (
+          <button
+            className="settings-link"
+            onClick={async () => {
+              await onUpdateProfile({ ai_consent: true, ai_consent_at: new Date().toISOString() });
+              showNotification("AI processing allowed.");
+            }}
+          >
+            Allow AI processing
+          </button>
+        )}
 
         <a className="settings-link" href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer">Privacy policy</a>
         <a className="settings-link" href={SUPPORT_URL} target="_blank" rel="noreferrer">Support</a>

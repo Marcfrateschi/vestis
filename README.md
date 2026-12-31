@@ -55,7 +55,7 @@ Anthropic, Fashn.ai, OpenWeather, Google client secret, and the Supabase service
 
 ## Database
 
-Run `supabase/schema.sql` in the Supabase SQL editor, then confirm the `wardrobe-photos` and `outfit-selfies` storage buckets exist.
+Run `supabase/schema.sql` in the Supabase SQL editor for a new project. For an existing project, run `supabase/upgrade-app-review.sql`. Confirm the `wardrobe-photos` and `outfit-selfies` storage buckets are private.
 
 ## Environment variables
 
@@ -69,6 +69,7 @@ Public (embedded in the client at build time):
 
 Server-only (Vercel):
 - `ANTHROPIC_API_KEY`
+- `ANTHROPIC_MODEL` — optional, defaults to `claude-sonnet-5-5`
 - `FASHN_API_KEY`
 - `OPENWEATHER_API_KEY`
 - `GOOGLE_CLIENT_ID`

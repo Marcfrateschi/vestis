@@ -18,16 +18,17 @@
   <body>
     <main>
       <h1>Privacy Policy</h1>
-      <p class="muted">Last updated: December 29, 2026</p>
+      <p class="muted">Last updated: December 31, 2026</p>
       <p>The Lewk ("we", "our", or "us") is committed to protecting your privacy. This policy explains what information we collect, how we use it, and your rights.</p>
 
       <h2>Information We Collect</h2>
       <ul>
         <li><strong>Account information:</strong> your email address when you create an account.</li>
-        <li><strong>Wardrobe data:</strong> photos and details of clothing items you add.</li>
-        <li><strong>Outfit photos:</strong> photos you upload to log outfits or use virtual try-on, stored privately for your account.</li>
+        <li><strong>Wardrobe data:</strong> photos and details of clothing items you add. Clothing photos are stored in a private Supabase storage bucket and shown with time-limited signed URLs.</li>
+        <li><strong>Outfit photos:</strong> photos you upload to log outfits, stored privately for your account when you choose to keep them.</li>
+        <li><strong>Try-on photos:</strong> a photo of you and a selected garment photo, sent only after you allow AI processing.</li>
         <li><strong>Trip details:</strong> destinations, dates, and packing plans you create.</li>
-        <li><strong>Approximate location:</strong> used only if you allow it, to factor local weather into outfit suggestions.</li>
+        <li><strong>Approximate location:</strong> used only if you allow it, to factor local weather into outfit suggestions. Coordinates are rounded to about two decimal places (roughly 1 km) before they are sent.</li>
         <li><strong>Calendar events:</strong> if you connect Google Calendar, event titles and times for the trip dates you choose.</li>
         <li><strong>Usage data:</strong> basic app activity and optional feedback you send.</li>
       </ul>
@@ -35,8 +36,8 @@
       <h2>How We Use Your Information</h2>
       <ul>
         <li>To provide wardrobe, styling, try-on, and packing features.</li>
-        <li>To analyze clothing photos and generate outfit or packing suggestions. Images and wardrobe details are sent to our servers and then to Anthropic solely to generate your results.</li>
-        <li>To generate virtual try-on images through Fashn.ai when you request a try-on.</li>
+        <li>To analyze clothing photos and generate outfit or packing suggestions. After you allow AI processing, images and wardrobe details are sent to our servers and then to Anthropic solely to generate your results.</li>
+        <li>To generate virtual try-on images. After you allow AI processing, your try-on photo and the selected garment photo are sent to Fashn.ai, which processes and hosts the try-on result.</li>
         <li>To sync your wardrobe across devices via Supabase.</li>
       </ul>
 
@@ -45,14 +46,14 @@
       <ul>
         <li>Supabase — authentication, database, and photo storage</li>
         <li>Anthropic — AI analysis of wardrobe photos and styling requests</li>
-        <li>Fashn.ai — virtual try-on image generation</li>
-        <li>OpenWeatherMap — weather data for styling and trip planning</li>
+        <li>Fashn.ai — virtual try-on image generation, processing, and hosting of try-on results</li>
+        <li>OpenWeatherMap — weather data for styling and trip planning, using approximate coordinates or a destination city</li>
         <li>Google — optional Calendar connection</li>
       </ul>
       <p>We do not sell your personal data.</p>
 
       <h2>Data Storage and Security</h2>
-      <p>Your data is stored on Supabase. Wardrobe photos are associated with your account. API keys for Anthropic, Fashn.ai, weather, and Google stay on our servers and are never shipped inside the iPhone app.</p>
+      <p>Your data is stored on Supabase. Clothing photos live in a private Supabase storage bucket and are accessed with signed URLs. Outfit selfies, when kept, are stored privately for your account. Try-on result images are processed and hosted by Fashn.ai. API keys for Anthropic, Fashn.ai, weather, and Google stay on our servers and are never shipped inside the iPhone app. You can review or revoke AI permission in Settings.</p>
 
       <h2>Your Rights</h2>
       <p>You may delete individual wardrobe items in the app. You may delete your account and associated data at any time from Settings → Delete account. You may also contact us at <a data-contact-email href="mailto:larrycos+thelewk@mail.grokbot.com">larrycos+thelewk@mail.grokbot.com</a>.</p>

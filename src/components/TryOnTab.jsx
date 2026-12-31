@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api.js";
 import { supabase } from "../lib/supabase.js";
+import { signStorageUrl } from "../lib/storage.js";
 
-export default function TryOnTab({ wardrobe, session, showNotification, compressImage, Icon, HelpTip }) {
+export default function TryOnTab({ wardrobe, session, showNotification, compressImage, Icon, HelpTip, requireAiConsent }) {
   const [personPhoto, setPersonPhoto] = useState(null);
   const [selectedGarment, setSelectedGarment] = useState(null);
   const [generating, setGenerating] = useState(false);
@@ -33,14 +34,16 @@ export default function TryOnTab({ wardrobe, session, showNotification, compress
 
   const generateTryOn = async () => {
     if (!personPhoto || !selectedGarment) return;
+    if (requireAiConsent && !(await requireAiConsent())) return;
     setGenerating(true);
     try {
+      const garmentImage = await signStorageUrl("wardrobe-photos", selectedGarment.image_url);
       const status = await apiFetch("/api/fashn", {
         body: {
           model_name: "tryon-v1.6",
           inputs: {
             model_image: personPhoto,
-            garment_image: selectedGarment.image_url,
+            garment_image: garmentImage,
             category: "auto",
           },
         },
