@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api.js";
 import { supabase } from "../lib/supabase.js";
 import { signStorageUrl } from "../lib/storage.js";
+import { removeStorageObject } from "../lib/storageDelete.js";
 
 export default function TryOnTab({ wardrobe, session, showNotification, compressImage, Icon, HelpTip, requireAiConsent }) {
   const [personPhoto, setPersonPhoto] = useState(null);
@@ -142,13 +143,32 @@ export default function TryOnTab({ wardrobe, session, showNotification, compress
             <h3>Recent try-ons</h3>
             <div className="history-strip">
               {history.map((h) => (
-                <img
-                  key={h.id}
-                  src={h.result_image_url}
-                  alt=""
-                  className="history-thumb"
-                  onClick={() => setResult(h.result_image_url)}
-                />
+                <div key={h.id} className="history-thumb-wrap">
+                  <img
+                    src={h.result_image_url}
+                    alt=""
+                    className="history-thumb"
+                    onClick={() => setResult(h.result_image_url)}
+                  />
+                  <button
+                    type="button"
+                    className="history-delete"
+                    onClick={async () => {
+                      try {
+                        const { error } = await supabase.from("tryon_history").delete().eq("id", h.id);
+                        if (error) throw error;
+                        try { await removeStorageObject("wardrobe-photos", h.result_image_url); } catch {}
+                        setHistory((prev) => prev.filter((row) => row.id !== h.id));
+                        if (result === h.result_image_url) setResult(null);
+                        showNotification("Try-on deleted");
+                      } catch (err) {
+                        showNotification("Couldn't delete try-on: " + err.message);
+                      }
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
               ))}
             </div>
           </div>

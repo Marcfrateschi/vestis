@@ -1,5 +1,5 @@
-// VESTIS service worker — handles offline shell + asset caching
-const CACHE_VERSION = "vestis-v1";
+// The Lewk service worker — handles offline shell + asset caching
+const CACHE_VERSION = "the-lewk-v2";
 const CORE_ASSETS = [
   "/",
   "/manifest.json",

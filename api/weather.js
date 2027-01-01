@@ -1,4 +1,5 @@
 import { applyCors, parseBody } from "./_cors.js";
+import { guardPaidRequest } from "./_auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
@@ -6,6 +7,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!(await guardPaidRequest(req, res, "weather"))) return;
   const apiKey = process.env.OPENWEATHER_API_KEY;
   if (!apiKey) {
     return res.status(500).json({ error: "Weather is unavailable right now." });

@@ -1,4 +1,5 @@
 import { applyCors, parseBody } from "./_cors.js";
+import { guardPaidRequest } from "./_auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
@@ -7,6 +8,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+
+  if (!(await guardPaidRequest(req, res, "google"))) return;
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;

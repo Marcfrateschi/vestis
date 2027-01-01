@@ -4,6 +4,8 @@ import { apiFetch, apiResponse } from "./lib/api.js";
 import { CLAUDE_MODEL, parseClaudeJson } from "./lib/claude.js";
 import { DEMO_MODE, GOOGLE_CLIENT_ID, HAS_SUPABASE, PRIVACY_POLICY_URL } from "./lib/config.js";
 import { signStorageUrl, withSignedWardrobeUrls } from "./lib/storage.js";
+import { removeStorageObject } from "./lib/storageDelete.js";
+import { signInWithApple } from "./lib/appleAuth.js";
 import TryOnTab from "./components/TryOnTab.jsx";
 import SettingsSheet from "./components/SettingsSheet.jsx";
 import SetupScreen from "./components/SetupScreen.jsx";
@@ -114,7 +116,7 @@ function AuthScreen({ onAuthSuccess }) {
     <div className="auth-wrap-v2">
       <div className="auth-dot-pattern"></div>
       <div className="auth-content">
-        <div className="auth-mark">V</div>
+        <div className="auth-mark">L</div>
         <h1 className="auth-wordmark-v2">The Lewk</h1>
         <div className="auth-divider-v2"></div>
         <p className="auth-tagline-v2">Your wardrobe, decoded.<br/>Your style, defined.</p>
@@ -129,6 +131,26 @@ function AuthScreen({ onAuthSuccess }) {
             {loading ? "..." : mode === "signup" ? "Create account" : mode === "login" ? "Continue" : "Send reset link"}
           </button>
         </form>
+        {mode !== "reset" && (
+          <button
+            type="button"
+            className="auth-apple-btn"
+            disabled={loading}
+            onClick={async () => {
+              setError(null); setMessage(null); setLoading(true);
+              try {
+                const data = await signInWithApple();
+                if (data?.session) onAuthSuccess(data.session);
+              } catch (err) {
+                setError(err.message || "Apple sign-in failed");
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            Sign in with Apple
+          </button>
+        )}
         <div className="auth-switcher-v2">
           {mode === "login" && (<>
             <button onClick={() => { setMode("signup"); setError(null); setMessage(null); }} className="auth-link-v2">New here? <span>Create account</span></button>
@@ -338,8 +360,12 @@ function App() {
 
   const removeItem = async (id) => {
     try {
+      const item = wardrobe.find((entry) => entry.id === id);
       const { error } = await supabase.from("wardrobe_items").delete().eq("id", id);
       if (error) throw error;
+      if (item?.image_url) {
+        try { await removeStorageObject("wardrobe-photos", item.image_url); } catch {}
+      }
       setWardrobe(prev => prev.filter(i => i.id !== id));
       showNotification("Removed from wardrobe");
     } catch (err) { showNotification("Failed to remove: " + err.message); }
@@ -364,7 +390,7 @@ function App() {
       {notification && <div className="notification">{notification}</div>}
       <header className="app-header">
         <div className="brand">
-          <div className="brand-mark">V</div>
+          <div className="brand-mark">L</div>
           <h1 className="brand-name">The Lewk</h1>
         </div>
         <div className="header-actions">
@@ -800,7 +826,19 @@ function WardrobeTab({ wardrobe, loading, session, profile, onAdd, onRemove, onU
   const [analyzingStatus, setAnalyzingStatus] = useState("Analyzing...");
   const [enhanceNext, setEnhanceNext] = useState(profile?.enhance_photos_default ?? true);
   const [detail, setDetail] = useState(null);
+  const [outfitLogs, setOutfitLogs] = useState([]);
   const fileInputRef = useRef();
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    supabase.from("outfit_logs").select("*").order("created_at", { ascending: false }).limit(12).then(async ({ data }) => {
+      const rows = await Promise.all((data || []).map(async (row) => ({
+        ...row,
+        selfie_preview: row.selfie_url ? await signStorageUrl("outfit-selfies", row.selfie_url) : "",
+      })));
+      setOutfitLogs(rows);
+    });
+  }, [session?.user?.id]);
 
   useEffect(() => { if (profile?.enhance_photos_default !== undefined) setEnhanceNext(profile.enhance_photos_default); }, [profile?.enhance_photos_default]);
 
@@ -942,6 +980,37 @@ function WardrobeTab({ wardrobe, loading, session, profile, onAdd, onRemove, onU
               {item.is_starter && !item.image_url && <div className="starter-badge">Add your photo</div>}
             </button>
           ))}
+        </div>
+      )}
+      {outfitLogs.length > 0 && (
+        <div className="outfit-log-strip">
+          <h3 className="step-title">Recent fits</h3>
+          <div className="history-strip">
+            {outfitLogs.map((log) => (
+              <div key={log.id} className="history-thumb-wrap">
+                {log.selfie_preview ? <img src={log.selfie_preview} alt="" className="history-thumb" /> : <div className="history-thumb history-thumb-empty">Fit</div>}
+                <button
+                  type="button"
+                  className="history-delete"
+                  onClick={async () => {
+                    try {
+                      const { error } = await supabase.from("outfit_logs").delete().eq("id", log.id);
+                      if (error) throw error;
+                      if (log.selfie_url) {
+                        try { await removeStorageObject("outfit-selfies", log.selfie_url); } catch {}
+                      }
+                      setOutfitLogs((prev) => prev.filter((row) => row.id !== log.id));
+                      showNotification("Outfit photo deleted");
+                    } catch (err) {
+                      showNotification("Couldn't delete outfit photo: " + err.message);
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
       {detail && <ItemDetail item={detail} onClose={() => setDetail(null)} onRemove={() => { onRemove(detail.id); setDetail(null); }} onUpdate={async (updates) => { const updated = await onUpdate(detail.id, updates); if (updated) setDetail(updated); }} />}
@@ -1694,6 +1763,8 @@ body { font-family:'Inter Tight',-apple-system,sans-serif; background:var(--crea
 .auth-submit-v2:hover:not(:disabled){background:var(--ink-soft)} .auth-submit-v2:active:not(:disabled){transform:scale(0.98)} .auth-submit-v2:disabled{opacity:0.6;cursor:wait}
 .auth-error-v2 { font-size:0.8125rem;color:#a13b3b;background:rgba(161,59,59,0.06);border-radius:6px;padding:0.5rem 0.75rem;text-align:center; }
 .auth-message-v2 { font-size:0.8125rem;color:var(--ink-soft);background:rgba(193,154,107,0.1);border-left:3px solid var(--gold);border-radius:4px;padding:0.625rem 0.875rem; }
+.auth-apple-btn { width:100%;margin-top:0.75rem;padding:0.9rem 1rem;border:none;border-radius:12px;background:#000;color:#fff;font-family:inherit;font-size:0.9375rem;font-weight:600;cursor:pointer; }
+.auth-apple-btn:disabled { opacity:0.6;cursor:wait; }
 .auth-switcher-v2 { margin-top:1.5rem;display:flex;flex-direction:column;gap:0.5rem;align-items:center; }
 .auth-link-v2 { background:transparent;border:none;font-family:inherit;font-size:0.8125rem;color:var(--ink-muted);cursor:pointer;padding:0.25rem 0.5rem; }
 .auth-link-v2 span { color:var(--ink);text-decoration:underline;text-underline-offset:3px; }
@@ -2129,6 +2200,10 @@ input[type="date"].auth-input { color:var(--ink); background:white; }
 .before-after img { width:100%;border-radius:12px; }
 .history-strip { display:flex;gap:0.5rem;overflow-x:auto; }
 .history-thumb { width:72px;height:96px;object-fit:cover;border-radius:8px;cursor:pointer; }
+.history-thumb-wrap { display:flex;flex-direction:column;gap:0.25rem;align-items:center; }
+.history-delete { border:none;background:transparent;color:var(--error);font-size:0.6875rem;cursor:pointer;font-family:inherit; }
+.outfit-log-strip { margin-top:1.5rem; }
+.history-thumb-empty { display:flex;align-items:center;justify-content:center;background:var(--cream-dark);color:var(--ink-muted);font-size:0.75rem; }
 .muted-note { color:var(--ink-muted);font-size:0.875rem; }
 
 @media (max-width:640px) {
@@ -2162,7 +2237,7 @@ input[type="date"].auth-input { color:var(--ink); background:white; }
 }
 `;
 
-export default function Vestis() {
+export default function TheLewk() {
   return (
     <>
       <style>{styles}</style>

@@ -1,5 +1,20 @@
 import { apiUrl, DEMO_MODE } from "./config.js";
 import { demoApi } from "./demo.js";
+import { supabase } from "./supabase.js";
+
+async function sessionHeaders(extra) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(extra || {}),
+    };
+  } catch {
+    return { "Content-Type": "application/json", ...(extra || {}) };
+  }
+}
 
 function friendlyNetworkError(err) {
   if (!navigator.onLine) {
@@ -21,7 +36,7 @@ export async function apiFetch(path, { method = "POST", body, headers } = {}) {
   try {
     response = await fetch(apiUrl(path), {
       method,
-      headers: { "Content-Type": "application/json", ...(headers || {}) },
+      headers: await sessionHeaders(headers),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (err) {

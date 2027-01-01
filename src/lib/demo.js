@@ -318,6 +318,12 @@ export function createDemoClient() {
       async signInWithPassword({ email }) {
         return this.signUp({ email });
       },
+      async signInWithOAuth() {
+        return { data: {}, error: { message: "Apple sign-in is unavailable in preview mode." } };
+      },
+      async signInWithIdToken() {
+        return { data: {}, error: { message: "Apple sign-in is unavailable in preview mode." } };
+      },
       async resetPasswordForEmail() {
         return { data: {}, error: null };
       },
@@ -358,6 +364,12 @@ export function createDemoClient() {
           async createSignedUrl(path) {
             const state = loadState();
             return { data: { signedUrl: state.files?.[path] || path }, error: null };
+          },
+          async remove(paths) {
+            const state = loadState();
+            for (const path of paths || []) delete state.files?.[path];
+            saveState(state);
+            return { data: paths, error: null };
           },
         };
       },
