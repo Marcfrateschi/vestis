@@ -1,4 +1,5 @@
 import { applyCors, parseBody } from "./_cors.js";
+import { guardPaidRequest } from "./_auth.js";
 import { normalizeClaudeRequest, normalizeClaudeResponse } from "./_claude.js";
 
 // Proxies Anthropic requests so the API key never ships in the iOS or web client.
@@ -9,6 +10,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+
+  if (!(await guardPaidRequest(req, res, "claude"))) return;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {

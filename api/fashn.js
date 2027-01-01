@@ -1,4 +1,5 @@
 import { applyCors, parseBody } from "./_cors.js";
+import { guardPaidRequest } from "./_auth.js";
 
 async function pollStatus(apiKey, id) {
   for (let i = 0; i < 40; i += 1) {
@@ -25,6 +26,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+
+  if (!(await guardPaidRequest(req, res, "tryon"))) return;
 
   const apiKey = process.env.FASHN_API_KEY;
   if (!apiKey) {

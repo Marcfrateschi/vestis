@@ -31,6 +31,7 @@ function missingClient() {
         upload: async () => ({ error }),
         getPublicUrl: () => ({ data: { publicUrl: "" } }),
         createSignedUrl: async () => ({ data: { signedUrl: "" }, error }),
+        remove: async () => ({ data: null, error }),
       }),
     },
   };

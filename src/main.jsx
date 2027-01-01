@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import Vestis from "./App.jsx";
+import TheLewk from "./App.jsx";
 
 async function bootNativeShell() {
   if (!window.Capacitor?.isNativePlatform?.()) return;
@@ -21,6 +21,6 @@ bootNativeShell();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <Vestis />
+    <TheLewk />
   </React.StrictMode>
 );
